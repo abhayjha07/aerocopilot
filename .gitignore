@@ -3,11 +3,13 @@
 .env.local
 .env.*
 !.env.example
+!.env.local.example
 
 # Python & Virtual Environments
 backend/.venv/
 .venv/
 __pycache__/
+*.pyc
 *.py[cod]
 *.egg-info/
 .pytest_cache/
