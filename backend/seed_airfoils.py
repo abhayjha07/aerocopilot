@@ -577,7 +577,7 @@ def seed_all_airfoils(embed_batch_size: int = 64) -> dict[str, Any]:
         raise RuntimeError("No valid airfoils parsed from UIUC dataset.")
 
     logger.info(
-        "Parsed %d valid airfoils (skipped %d). Computing 768-dim BGE embeddings...",
+        "Parsed %d valid airfoils (skipped %d). Computing 768-dim Gemini embeddings...",
         len(records),
         skipped,
     )
@@ -592,7 +592,7 @@ def seed_all_airfoils(embed_batch_size: int = 64) -> dict[str, Any]:
             Json(rec["coordinates"]),
             rec["description"],
             rec["category_tags"],
-            Vector(vec),
+            Vector(vec) if vec is not None else None,
         )
         for rec, vec in zip(records, embeddings)
     ]

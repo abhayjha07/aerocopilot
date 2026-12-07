@@ -48,11 +48,11 @@ from models import (
     WingSizingResponse,
 )
 from rag_engine import (
-    embed_query,
     extract_text_from_bytes,
     get_embedder,
     hybrid_search_docs,
     ingest_document,
+    reembed_aero_docs,
     seed_starter_knowledge,
 )
 from report_generator import build_engineering_pdf_report
@@ -68,17 +68,17 @@ logger = logging.getLogger("main")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Initialize Postgres, preload BGE embeddings, and warm Gemini HTTP client."""
+    """Initialize Postgres, verify aero_docs Gemini embeddings, and warm LLM clients."""
     t0 = time.perf_counter()
     init_db()
     get_embedder()
-    embed_query("aerodynamics static margin tail volume warmup")
     seed_starter_knowledge()
+    reembed_aero_docs(force=False)
     warmup_groq_client()
     warmup_gemini_client()
     validate_configured_models()
     logger.info(
-        "AeroCopilot startup warmup completed in %.1f ms (BGE-base + DB + Groq/Gemini model check).",
+        "AeroCopilot startup warmup completed in %.1f ms (Gemini embeddings + DB + Groq/Gemini model check).",
         (time.perf_counter() - t0) * 1000.0,
     )
     yield
@@ -89,8 +89,8 @@ app = FastAPI(
     version="0.2.0",
     description=(
         "Deterministic NeuralFoil polar solver, dynamic NACA 4/5-digit generator, "
-        "Hybrid RAG knowledge engine (BAAI/bge-base-en-v1.5 + pgvector + tsvector RRF), "
-        "and Gemini tool-calling aerodynamics copilot."
+        "Hybrid RAG knowledge engine (gemini-embedding-001 + pgvector + tsvector/ILIKE RRF), "
+        "and Multi-LLM tool-calling aerodynamics copilot."
     ),
     lifespan=lifespan,
 )
@@ -430,7 +430,7 @@ def post_export_report(payload: dict[str, object] = Body(...)) -> Response:
 async def ingest_knowledge_file(
     file: UploadFile = File(..., description="Aerodynamics document (.pdf, .md, or .txt)"),
 ) -> IngestResponse:
-    """Chunk, embed locally (BAAI/bge-base-en-v1.5), and store document in aero_docs."""
+    """Chunk, embed via gemini-embedding-001 (with SQL fallback), and store document in aero_docs."""
     filename = file.filename or "document.txt"
     content = await file.read()
     if not content:

@@ -275,7 +275,7 @@ def upsert_airfoil_record(
     header_title: str | None = None,
     description: str | None = None,
 ) -> dict[str, Any]:
-    """Compute geometry metrics, category tags, and BGE embedding, and upsert into Postgres."""
+    """Compute geometry metrics, category tags, and 768-dim Gemini embedding, and upsert into Postgres."""
     canonical = canonicalize_airfoil_name(name)
     normalized = normalize_coordinates(coords)
     max_t, max_c = compute_geometry_metrics(normalized)
@@ -283,7 +283,8 @@ def upsert_airfoil_record(
     final_desc = description or build_airfoil_description(
         canonical, header_title or canonical.upper(), max_t, max_c, tags
     )
-    embedding_vec = Vector(embed_texts([final_desc], batch_size=1)[0])
+    embedded_vec = embed_texts([final_desc], batch_size=1)[0]
+    embedding_vec = Vector(embedded_vec) if embedded_vec is not None else None
     coords_list = normalized.tolist()
 
     with get_db_connection() as conn:

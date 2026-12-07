@@ -37,9 +37,9 @@ Designed with a precision **Stark Monochrome Avionics** aesthetic (`#000000` she
   - Full-span `AeroSandbox` `VortexLatticeMethod` solving cruise trim $\alpha$, 3D $C_L$, induced drag $C_{D,i}$, pitching moment derivative $dC_m/d\alpha$, neutral point $x_{\text{NP}}$, and mission-calibrated CG/Static Margin (`8%–15% MAC`)
   - Single canonical `STATIC_MARGIN_THRESHOLDS` table (`UNSTABLE <5%`, `SENSITIVE 5–8%`, `NOMINAL 8–20%`, `NOSE-HEAVY >20%`) enforced in guardrails and streamed to the frontend
   - Takeoff ground roll (`paved`/`short_grass`/`long_grass`), LiPo endurance/range, XFLR5 bundle builder, and ReportLab 7-section PDF report builder
-- **Hybrid RAG Storage (`database.py`, `seed_airfoils.py`, `rag_engine.py`):**
-  - PostgreSQL + `pgvector` (`VECTOR(768)` HNSW index) + PostgreSQL `tsvector` GIN full-text search fused via Reciprocal Rank Fusion (RRF)
-  - Offline local embeddings using `BAAI/bge-base-en-v1.5` (`sentence-transformers`), warmed up during FastAPI lifespan startup
+- **Hybrid RAG Storage (`database.py`, `seed_airfoils.py`, `rag_engine.py`, `reembed_docs.py`):**
+  - PostgreSQL + `pgvector` (`VECTOR(768)` HNSW index) + PostgreSQL `tsvector` GIN full-text & SQL `ILIKE` keyword search fused via Reciprocal Rank Fusion (RRF)
+  - Lightweight Google `gemini-embedding-001` API (`output_dimensionality=768`, zero local PyTorch/transformers footprint for 512 MB cloud tiers) with idempotent `aero_docs` re-embedding (`reembed_docs.py`) and automatic SQL `ILIKE` fallback if offline
 - **Multi-LLM Orchestrator & Verifier (`agent.py`):**
   - Groq primary + Gemini automatic fallback across deterministic function-calling tools
   - Startup catalog validation (`validate_configured_models`) checking every Groq & Gemini model ID against live provider APIs

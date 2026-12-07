@@ -17,6 +17,7 @@ from models import (
     CREATE_AERO_DOCS_TABLE_SQL,
     CREATE_AIRFOILS_TABLE_SQL,
     CREATE_INDEXES_SQL,
+    CREATE_RAG_METADATA_TABLE_SQL,
     CREATE_VECTOR_EXTENSION_SQL,
     MIGRATE_AIRFOILS_TABLE_SQL,
 )
@@ -80,6 +81,7 @@ def init_db() -> None:
             for migrate_sql in MIGRATE_AIRFOILS_TABLE_SQL:
                 cur.execute(migrate_sql)
             cur.execute(CREATE_AERO_DOCS_TABLE_SQL)
+            cur.execute(CREATE_RAG_METADATA_TABLE_SQL)
             for index_sql in CREATE_INDEXES_SQL:
                 cur.execute(index_sql)
         conn.commit()

@@ -36,6 +36,14 @@ CREATE TABLE IF NOT EXISTS aero_docs (
 );
 """
 
+CREATE_RAG_METADATA_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS rag_metadata (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+"""
+
 CREATE_INDEXES_SQL = (
     "CREATE INDEX IF NOT EXISTS idx_airfoils_name ON airfoils (name);",
     "CREATE INDEX IF NOT EXISTS idx_airfoils_category_tags ON airfoils USING GIN (category_tags);",
