@@ -1,0 +1,16 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+tests/
+aerocopilot_seed.sql
+aerocopilot_seed.sql.gz
+*.dump
+*.log
+.DS_Store

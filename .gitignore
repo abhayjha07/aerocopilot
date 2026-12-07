@@ -25,10 +25,11 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 
-# Temporary / Scratch & Verification Scripts
+# Temporary / Scratch & Verification Scripts / DB Dumps
 scratch/
 verify_*.py
 diagnose_*.py
+*.dump
 *.tmp
 *.log
 
