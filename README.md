@@ -1,124 +1,449 @@
+<div align="center">
+
 # AeroCopilot
 
-**AeroCopilot** — *Deterministic Computational Aerodynamics & AI-Assisted Conceptual Aircraft Design Workbench*  
-Repository: [https://github.com/abhayjha07/aerocopilot](https://github.com/abhayjha07/aerocopilot)
+**Deterministic Computational Aerodynamics Workbench & AI-Assisted Aircraft Design Studio**
+
+*Computational Aerodynamics. AI-Assisted Aircraft Design.*
+
+<p>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-15-09090B?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" /></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.165-09090B?style=flat-square&logo=fastapi&logoColor=38BDF8" alt="FastAPI 0.165" /></a>
+  <a href="https://github.com/peterdsharpe/NeuralFoil"><img src="https://img.shields.io/badge/NeuralFoil-0.3.3-09090B?style=flat-square&color=0C0C0E" alt="NeuralFoil 0.3.3" /></a>
+  <a href="https://github.com/peterdsharpe/AeroSandbox"><img src="https://img.shields.io/badge/AeroSandbox_VLM-4.2.10-09090B?style=flat-square&color=0C0C0E" alt="AeroSandbox 4.2.10" /></a>
+  <a href="https://github.com/pgvector/pgvector"><img src="https://img.shields.io/badge/PostgreSQL-pgvector_768d-09090B?style=flat-square&logo=postgresql&logoColor=38BDF8" alt="PostgreSQL pgvector" /></a>
+  <a href="#llm-orchestration--guardrails"><img src="https://img.shields.io/badge/Router-Groq_%2B_Gemini-09090B?style=flat-square&color=0C0C0E" alt="Groq + Gemini Router" /></a>
+</p>
+
+<p>
+  <a href="#introduction--what-is-aerocopilot">Overview</a> ·
+  <a href="#application-showcase">Showcase</a> ·
+  <a href="#system-architecture">Architecture</a> ·
+  <a href="#installation-and-quick-start">Quick Start</a> ·
+  <a href="#api-reference">API Reference</a> ·
+  <a href="#testing-and-validation">Validation</a> ·
+  <a href="https://github.com/abhayjha07/aerocopilot">GitHub</a>
+</p>
+
+</div>
 
 ---
 
-## Project Overview
+## Introduction — What is AeroCopilot?
 
-**AeroCopilot** is a local-first aerodynamic analysis, airfoil selection, and 3D conceptual aircraft design workstation built for macOS (Apple Silicon). Its core engineering guarantee is **zero hallucinated physics**: LLMs never invent aerodynamic coefficients or sizing figures—every metric is computed deterministically in Python via [`neuralfoil`](https://github.com/peterdsharpe/NeuralFoil), [`aerosandbox`](https://github.com/peterdsharpe/AeroSandbox) Vortex Lattice Method (VLM), and standard flight-mechanics equations, backed by post-reply numeric grounding verification.
+**AeroCopilot** is an interactive computational aerodynamics and conceptual aircraft design workstation combining **deterministic physics solvers**, a **PostgreSQL + `pgvector` airfoil and knowledge retrieval engine**, and a **tool-calling LLM co-pilot** inside a telemetry-first Next.js interface.
 
----
+Built for **aerospace engineers**, **UAV / RC competition teams (e.g., SAE Aero Design)**, **researchers**, and **engineering reviewers**, AeroCopilot bridges the gap between raw aerodynamic solvers and conversational design exploration around one strict engineering invariant:
 
-## Stark Monochrome Avionics UI & Features
+> **Zero Hallucinated Physics:** The language model **never** computes, estimates, or guesses aerodynamic coefficients ($C_l$, $C_d$, $C_m$, $L/D$), stall angles, Reynolds numbers, or static margins from weights. Every quantitative claim is routed through deterministic Python solvers (`NeuralFoil`, `AeroSandbox` Vortex Lattice Method, ISA atmosphere, and analytical flight mechanics) and audited post-reply by a numeric grounding verifier.
 
-Designed with a precision **Stark Monochrome Avionics** aesthetic (`#000000` shell, `#09090B` / `#141417` surfaces, neutral `#222226` 1px hairlines, semantic `PASS`/`WARN`/`FAIL` telemetry indicators, `Inter` + `JetBrains Mono` with `tabular-nums`):
-
-- **Resizable Split-Pane Workbench:** Drag-captured copilot chat pane + interactive telemetry & Plotly visualization studio (`2D Polars`, `Airfoil Shapes`, `Wing Sizing`, and `3D VLM Studio`).
-- **3D Aircraft Synthesis Studio (7 Mission Presets):** Parametric synthesis & VLM analysis across `cargo_lifter`, `endurance_glider`, `trainer`, `aerobatic`, `sae_aero_regular`, `fpv_mapping_uav`, and `stol_utility` with live airframe + CG + Neutral Point 3D viewport, spanwise lift distribution ($C_l(y)$), and 3D VLM polar sweeps.
-- **Interactive Flight-Envelope Controls:** Live CG (`% MAC`) & Static Margin slider with instantaneous stability status updates, live LiPo pack (`3S`/`4S`/`6S`, `mAh`, prop efficiency) recalculation, ISA altitude air density $\rho(h)$, and **Runway Surface** friction selection (`Paved` $\mu=0.04$, `Short Grass` $\mu=0.10$, `Long Grass` $\mu=0.20$).
-- **Baseline A vs Variant B Trade Study Matrix:** Side-by-side 3D VLM configuration comparisons (e.g., comparing airfoils via `airfoil_override`, wingspans, batteries, or runway surfaces) with signed performance deltas and overlaid spanwise lift curves.
-- **CAD & Engineering Exports:** One-click **XFLR5 ZIP** (`plane.xml` + `.dat` airfoils + import guide) and structured 7-section **PDF Engineering Report** generation.
-- **Custom Airfoils & Knowledge Ingestion:** Upload UIUC/XFLR5 `.dat` coordinates (`POST /api/airfoils/upload`) and `.pdf`/`.md`/`.txt` aerodynamics references (`POST /api/ingest`) directly from the top navigation bar.
-- **Multi-LLM Latency Telemetry Badge:** Real-time per-turn breakdown of deterministic tool execution time, LLM latency, active provider/model (`Groq` primary + `Gemini` automatic fallback), and numeric grounding status.
+Unlike generic AI chatbots that invent plausible-sounding numbers or isolated desktop tools that separate geometry from mission sizing, AeroCopilot unifies 2D section analysis, 3D finite-wing VLM stability, baseline-vs-variant trade studies, and CAD/report exports into one reproducible API + UI workflow.
 
 ---
 
-## Architecture & Tech Stack
+## Problem Statement
 
-### Backend (`/backend`)
-- **API & Validation:** FastAPI, Uvicorn, Pydantic v2 (`main.py`, `models.py`)
-- **2D Polar & Sizing Engine (`aero_solver.py`):**
-  - Deterministic `NeuralFoil` (`model_size="xlarge"`) viscous polar sweeps with bounded in-memory LRU caching (`_POLAR_CACHE`)
-  - Analytical **NACA 4-digit & 5-digit** generator persisted automatically into PostgreSQL
-  - ISA atmosphere model ($\rho(h), \nu(h), T(h)$), Reynolds calculation, wing loading, and `.dat` parser
-- **3D VLM Solver & Guardrails (`aircraft_3d_solver.py`, `guardrails.py`, `report_generator.py`):**
-  - Full-span `AeroSandbox` `VortexLatticeMethod` solving cruise trim $\alpha$, 3D $C_L$, induced drag $C_{D,i}$, pitching moment derivative $dC_m/d\alpha$, neutral point $x_{\text{NP}}$, and mission-calibrated CG/Static Margin (`8%–15% MAC`)
-  - Single canonical `STATIC_MARGIN_THRESHOLDS` table (`UNSTABLE <5%`, `SENSITIVE 5–8%`, `NOMINAL 8–20%`, `NOSE-HEAVY >20%`) enforced in guardrails and streamed to the frontend
-  - Takeoff ground roll (`paved`/`short_grass`/`long_grass`), LiPo endurance/range, XFLR5 bundle builder, and ReportLab 7-section PDF report builder
-- **Hybrid RAG Storage (`database.py`, `seed_airfoils.py`, `rag_engine.py`, `reembed_docs.py`):**
-  - PostgreSQL + `pgvector` (`VECTOR(768)` HNSW index) + PostgreSQL `tsvector` GIN full-text & SQL `ILIKE` keyword search fused via Reciprocal Rank Fusion (RRF)
-  - Lightweight Google `gemini-embedding-001` API (`output_dimensionality=768`, zero local PyTorch/transformers footprint for 512 MB cloud tiers) with idempotent `aero_docs` re-embedding (`reembed_docs.py`) and automatic SQL `ILIKE` fallback if offline
-- **Multi-LLM Orchestrator & Verifier (`agent.py`):**
-  - Groq primary + Gemini automatic fallback across deterministic function-calling tools
-  - Startup catalog validation (`validate_configured_models`) checking every Groq & Gemini model ID against live provider APIs
-  - Structured `[fallback]` exception logging (`provider`, `failed_model`, `http_status`, `exc`, `detail`, `next_model`)
-  - Deterministic post-reply `verify_reply_numbers` verifier with automatic single-retry correction and `numeric_grounding_status` tracking
+Preliminary UAV and light-aircraft sizing traditionally suffers from fragmented engineering workflows:
 
-### Frontend (`/frontend`)
-- Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, `lucide-react`, `react-markdown`, `plotly.js-dist-min`
+- **Disconnected Toolchain:** Switching manually between `.dat` coordinate repositories, XFoil/XFLR5 polar runs, sizing spreadsheets, and stability balance calculators breaks iteration speed.
+- **Opaque Airfoil Selection:** Comparing candidate sections across operating Reynolds numbers ($Re \sim 60{,}000\text{–}500{,}000$) requires normalizing contour ordering, calculating chord thickness/camber metrics, and running consistent alpha sweeps.
+- **2D-to-3D Translation Friction:** Converting a promising 2D section polar into finite-wing 3D lift ($C_L$), induced drag ($C_{D,i}$), spanwise loading ($C_l(y)$), neutral point ($x_{\text{NP}}$), and static margin requires full wing/empennage synthesis.
+- **Iteration Overhead in Trade Studies:** Evaluating how an airfoil swap, wingspan constraint, density altitude, battery pack change, or grass vs. paved runway affects climb rate, takeoff roll, and flight guardrails is error-prone when tracked manually.
+- **Unreliable AI Assistants:** Vanilla LLMs frequently fabricate aerodynamic coefficients or misquote tool outputs unless constrained by strict deterministic execution and post-generation verification.
+
+AeroCopilot consolidates discovery, deterministic solving, guardrail auditing, comparative trade studies, and export generation behind a unified Next.js + FastAPI architecture.
 
 ---
 
-## Quick Start (`./start.sh`)
+## Key Features
+
+### Implemented Core Capabilities
+
+| Domain | Capabilities Verified in Source Code |
+|---|---|
+| **Airfoil Database & Discovery** | Pre-seeded **2,156** normalized UIUC & NACA sections in PostgreSQL (`pgvector` `VECTOR(768)` + `tsvector` + SQL `ILIKE` hybrid RRF search), thickness/camber/tag filtering, custom Selig/Lednicer `.dat` upload, and on-the-fly analytical **NACA 4-digit & 5-digit** generation (`aero_solver.py`). |
+| **2D Polar Analysis (`NeuralFoil`)** | Deterministic $\alpha \in [-5^\circ, 16^\circ]$ sweeps (`model_size="xlarge"`), bounded in-memory LRU cache (`512` entries), summary metrics ($C_{l,\max}$, $\alpha_{\text{stall}}$, $(L/D)_{\max}$, $\alpha_{\text{best } L/D}$, $\alpha_{L=0}$), analysis confidence, and 2D guardrail checks. |
+| **Parametric Wing Sizing** | Wing area ($S$), aspect ratio ($AR$), wing loading ($\text{g/dm}^2$), chord Reynolds number, stall speed ($V_{\text{stall}}$), and `0.6:1` trainer/cargo vs. `1.1:1` aerobatic static thrust recommendations. |
+| **3D Aircraft Synthesis & VLM** | Full-span `AeroSandbox` `VortexLatticeMethod` solving cruise trim $\alpha$, 3D $C_L$, $C_{D,i}$, NeuralFoil profile + parasitic $C_{D,0}$, $dC_m/d\alpha$, neutral point $x_{\text{NP}}$, mission-calibrated CG (`29.0%–31.0%` MAC), spanwise $C_l(y)$ tip-stall assessment, and $[-4^\circ, 14^\circ]$ 3D polars (`aircraft_3d_solver.py`). |
+| **7 Calibrated Mission Presets** | Dedicated target aspect ratio, tail volumes ($V_H$, $V_V$), thrust-to-weight, tail decalage, and default CG for `cargo_lifter`, `endurance_glider`, `trainer`, `aerobatic`, `sae_aero_regular`, `fpv_mapping_uav`, and `stol_utility`. |
+| **Flight Envelope & Live Controls** | ISA density altitude $\rho(h)$ (`0–10,000 m`), LiPo endurance & range (`3S`/`4S`/`6S`, `mAh`, prop $\eta$), excess-power climb rate, surface-dependent takeoff ground roll (`paved` $\mu=0.04$, `short_grass` $\mu=0.10$, `long_grass` $\mu=0.20$), plus real-time frontend CG slider and battery/runway recalculation (`Aircraft3DStudio.tsx`). |
+| **Side-by-Side Trade Studies** | Pin **Baseline A** against an editable **Variant B** (airfoil override, mission, span, taper, altitude, battery, or runway) via `POST /api/design/trade-study` with signed deltas and overlaid spanwise lift traces (`TradeStudyPanel.tsx`). |
+| **Flight-Readiness Guardrails** | Single canonical `STATIC_MARGIN_THRESHOLDS` source of truth (`UNSTABLE <5%`, `SENSITIVE 5–8%`, `NOMINAL 8–20%`, `NOSE-HEAVY >20%`) shared from `guardrails.py` through API payloads to UI components, paired with Reynolds, tip-stall, wing-loading, and T/W checks. |
+| **CAD & Engineering Exports** | Downloadable **XFLR5 v6** `<explane>` XML + `.dat` airfoils + `IMPORT_GUIDE.txt` ZIP archive (`export-xflr5`) and 7-section **ReportLab PDF** engineering report (`export-report`). |
+| **AI Co-Pilot & Hybrid RAG** | Multi-LLM router (**Groq** primary with **Gemini** automatic fallback), 7 deterministic Python tools, `.pdf`/`.md`/`.txt` ingestion (`gemini-embedding-001` 768-dim + SQL fallback), startup model catalog validation, structured fallback logging, and post-reply numeric grounding (`agent.py`). |
+
+> **Scope Distinction:** Aerodynamic coefficients, stability derivatives, XFLR5 XML geometry, and PDF reports are fully functional deterministic outputs verified in automated tests. XFLR5 import compatibility is generated per XFLR5 v6 XML structure via `AeroSandbox`, rather than executed inside an external XFLR5 GUI process; endurance, climb, and takeoff roll figures use analytical 1st-order conceptual models.
+
+---
+
+## Application Showcase
+
+### Application Dashboard
+
+![Application Dashboard](docs/images/dashboard.png)
+
+*Split-pane engineering workbench pairing the AI Co-Pilot (`Auto · Groq | Groq | Gemini` router invoking `design_and_analyze_3d_aircraft`) with the 3D Aircraft Studio telemetry cards (`Static Margin 13.0% MAC NOMINAL (8-20%)`, `3D VLM L/D 6.46`, `Wing Loading 54.2 g/dm²`, `Motor Thrust 1,800 g`), Flight Envelope metrics (`Endurance`, `Range`, `Climb Rate`, `Takeoff Roll`), live CG slider, Flight-Readiness Guardrails (`5 PASS`), and live database counters (`2,156 Airfoils / 20 KB Chunks`).*
+
+---
+
+### Aerodynamic Analysis
+
+![Aerodynamic Analysis](docs/images/aerodynamic-analysis.png)
+
+*Deterministic 3D VLM aerodynamic diagnostics rendered in dark monochrome Plotly panels: half-span sectional lift coefficient distribution $C_l(y)$ with tip-stall assessment (`MODERATE`), full $\alpha \in [-4^\circ, 14^\circ]$ 3D $C_L$ and $L/D$ sweep curves, and the embedded `Model Limitations (Conceptual Design Only)` engineering disclosure.*
+
+---
+
+### Aircraft Design & AI Copilot
+
+![Aircraft Design & AI Copilot](docs/images/aircraft-design.png)
+
+*Normalized airfoil section inspector (`Geometry & .dat` tab) displaying equal-aspect-ratio ($1:1$, $x/c \in [0, 1]$) contour geometry for the AI-selected Selig `S1223` lifting section (`Max Thickness 12.14% c`, `Max Camber 8.71% c`, `high-lift` / `low-reynolds` tags) alongside direct `.dat` coordinate export—while Screenshot 1 above shows the companion AI Co-Pilot + `3D Aircraft Studio` parameter readout.*
+
+---
+
+## How AeroCopilot Works
+
+1. **Request Intake & Validation:** The engineer enters a mission brief, adjusts interactive studio controls, or submits a natural-language query in the chat panel. FastAPI validates all inputs with strict Pydantic v2 physical bounds (`MTOW > 0`, `cruise_speed > stall_speed`, `0.25 <= taper_ratio <= 1.0`, `15 <= cg_pct_mac <= 40`).
+2. **Deterministic Tool Selection:** Either directly via REST endpoints (`/api/polar/...`, `/api/design/synthesize-3d`, `/api/design/trade-study`) or via Co-Pilot function calling (`agent.py` across 7 bound tools), FastAPI invokes pure-Python solvers rather than relying on LLM math.
+3. **Aerodynamic Computation:**
+   - 2D queries evaluate normalized coordinates via `NeuralFoil` and store/reuse dynamic NACA 4/5-digit profiles in PostgreSQL.
+   - 3D synthesis builds a full-span `asb.Airplane` (main wing, horizontal stabilizer, vertical fin), runs cruise + alpha-sweep `AeroSandbox` VLM for lift, induced drag, spanwise loading, neutral point, and stability derivatives ($dC_m/d\alpha$), layers NeuralFoil profile drag + parasitic drag, and evaluates ISA altitude performance and guardrails.
+4. **Hybrid RAG Context (Optional Theory Queries):** `search_aero_knowledge` and `search_airfoils` fuse `gemini-embedding-001` (`768`-dim `pgvector` cosine distance) with PostgreSQL `tsvector` + SQL `ILIKE` via Reciprocal Rank Fusion ($k = 60$).
+5. **Post-Reply Numeric Grounding (`verify_reply_numbers`):** Before returning any tool-backed chat reply, `agent.py` extracts numeric claims (filtering benign airfoil designations, list numbers, battery tags, and dimension markers), checks them against deterministic `tool_results` + unit-matched prompt values (`abs_tol=0.05`, `rel_tol=0.02`), triggers one automatic correction retry if mismatches are found, and flags unverified claims if discrepancies remain.
+6. **Visualization & Export:** Structured geometry, polars, meshes, and guardrail arrays populate `visual_payload` for Plotly rendering, while dedicated endpoints export XFLR5 ZIP archives and multi-section PDF reports.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TB
+    UI["Next.js 15 Workbench (App Router, Tailwind CSS v4, Plotly.js)"]
+    API["FastAPI Backend & Pydantic v2 Schemas (main.py, models.py)"]
+
+    subgraph Solvers["Deterministic Physics & Export Layer"]
+        Aero2D["2D Polar & Sizing Solver (aero_solver.py · NeuralFoil)"]
+        Aero3D["3D VLM Synthesis & Trade Study (aircraft_3d_solver.py · AeroSandbox)"]
+        Guard["Canonical Guardrails (guardrails.py · STATIC_MARGIN_THRESHOLDS)"]
+        Exports["ReportLab PDF & XFLR5 XML Exporter (report_generator.py)"]
+    end
+
+    subgraph Copilot["AI Orchestration & Verification (agent.py)"]
+        Router["Multi-LLM Router (Groq Primary + Gemini Fallback)"]
+        Verifier["Numeric Grounding Verifier (verify_reply_numbers)"]
+    end
+
+    subgraph Data["PostgreSQL + pgvector Retrieval Layer"]
+        PG["PostgreSQL 16 (airfoils · aero_docs · rag_metadata)"]
+        RAG["Hybrid RAG Engine (rag_engine.py · gemini-embedding-001 + tsvector + ILIKE RRF)"]
+    end
+
+    UI <-->|"REST JSON / Binary Downloads"| API
+    API --> Aero2D
+    API --> Aero3D
+    API --> Exports
+    API --> Router
+    Aero3D --> Aero2D
+    Aero3D --> Guard
+    Router <-->|"7 Deterministic Tools"| Aero2D
+    Router <-->|"7 Deterministic Tools"| Aero3D
+    Router <-->|"Hybrid Search Tools"| RAG
+    Router --> Verifier
+    Verifier -->|"Verified Response + visual_payload"| API
+    Aero2D <--> PG
+    RAG <--> PG
+```
+
+---
+
+## Technology Stack
+
+Versions below are verified directly against `backend/.venv` installed metadata and [frontend/package.json](frontend/package.json).
+
+| Category | Technologies & Verified Versions |
+|---|---|
+| **Frontend** | Next.js (`^15.3.0`, verified build `15.5.29`), React (`^19.0.0`), TypeScript (`^5.8.0`), Tailwind CSS (`^4.1.0`), `plotly.js-dist-min` (`^2.35.3`), `lucide-react` (`^0.511.0`), `react-markdown` (`^10.1.0`), `remark-gfm` (`^4.0.1`) |
+| **Backend** | Python `3.12+` (verified on `3.14.3` & `python:3.11-slim` Docker), FastAPI (`0.165.0`), Uvicorn (`0.55.0`), Pydantic (`2.14.4`), `httpx` (`0.29.0`), `python-dotenv`, `python-multipart` |
+| **Computational Aerodynamics** | `NeuralFoil` (`0.3.3`), `AeroSandbox` (`4.2.10` VLM), `NumPy` (`2.5.5`), `SciPy` (`1.18.1`) |
+| **AI & LLM Orchestration** | `groq` SDK (`1.7.0` — `openai/gpt-oss-20b` primary; `openai/gpt-oss-120b`, `qwen/qwen3.8-27b` fallbacks), `google-genai` SDK (`3.6.1` — `gemini-3.5-flash-lite` primary fallback chain) |
+| **Database** | PostgreSQL 16 with `pgvector` (`0.5.1`, `VECTOR(768)` HNSW cosine index + GIN `tsvector` FTS) and `psycopg2-binary` (`2.9.13`) |
+| **Retrieval & Embeddings** | Google `gemini-embedding-001` API (`output_dimensionality=768`, L2-normalized) + Reciprocal Rank Fusion + SQL `tsvector` & `ILIKE` keyword fallback (`rag_engine.py`, zero local PyTorch dependency) |
+| **Reporting & Validation** | `ReportLab` (`5.1.3`) PDF engine, `pypdf` (`7.2.0`), Python `xml.etree.ElementTree` + `zipfile` XFLR5 exporter, `pytest` (`9.2.0`) |
+
+---
+
+## Installation and Quick Start
 
 ### Prerequisites
-- Python 3.12+ (tested on Python 3.14)
-- Node.js 20+ & `npm`
-- Local PostgreSQL with `pgvector` enabled (`brew install postgresql@16 pgvector`)
 
-### 1. Clone, Install, & Seed Database
+- **Python** 3.11+ (verified locally on Python 3.14; containerized on `python:3.11-slim`)
+- **Node.js** 20+ and **npm**
+- **PostgreSQL 16** with **`pgvector`** extension enabled
+
+### 1. Clone the Repository
+
 ```bash
 git clone https://github.com/abhayjha07/aerocopilot.git
 cd aerocopilot
+```
 
-# Create PostgreSQL database and enable pgvector
+### 2. PostgreSQL & `pgvector` Setup
+
+Create the `aerocopilot` database and enable the `vector` extension:
+
+```bash
 createdb aerocopilot
 psql -d aerocopilot -c "CREATE EXTENSION IF NOT EXISTS vector;"
+```
 
-# Set up backend virtual environment
+### 3. Backend Virtual Environment & Dependencies
+
+```bash
 cd backend
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-# Configure environment variables (add your Groq / Gemini API keys & DB settings)
+### 4. Configure Environment Variables
+
+```bash
 cp .env.example .env
+# Edit backend/.env with your PostgreSQL credentials and Groq / Gemini API keys
+```
 
-# Seed the UIUC airfoil database & starter knowledge docs
+### 5. Seed or Restore the Database
+
+**Option A — Restore precomputed cloud seed (`2,156` airfoils + `20` knowledge chunks already embedded):**
+
+```bash
+gunzip -c aerocopilot_seed.sql.gz | psql -d aerocopilot
+# Re-embed knowledge chunks with gemini-embedding-001 if migrating older vectors (idempotent):
+.venv/bin/python reembed_docs.py
+```
+
+**Option B — Seed UIUC airfoils & starter knowledge docs from scratch:**
+
+```bash
 .venv/bin/python seed_airfoils.py
+```
 
-# Install frontend packages & copy frontend env template
+### 6. Frontend Setup
+
+```bash
 cd ../frontend
 npm install
 cp .env.local.example .env.local
 cd ..
 ```
 
-### 2. Launch Full Stack with One Command
+### 7. Launch Full Stack
+
+**One-Command Launch (`start.sh`):** Checks that PostgreSQL is accepting connections, launches FastAPI (`http://localhost:8000`) and Next.js (`http://localhost:3000`), and traps `INT TERM EXIT` to terminate child processes cleanly on `Ctrl+C`:
+
 ```bash
 chmod +x start.sh
 ./start.sh
 ```
-`./start.sh` verifies PostgreSQL is running, starts FastAPI (`http://localhost:8000`) and Next.js (`http://localhost:3000`), and cleanly shuts down both child processes on `Ctrl+C`.
+
+**Manual Two-Terminal Launch (Alternative):**
+
+```bash
+# Terminal 1 — Backend
+cd backend && .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+# Terminal 2 — Frontend
+cd frontend && npm run dev
+```
+
+Open `http://localhost:3000` in your browser. Backend deployment configuration for Docker (`PORT=7860`, non-root user) is provided in [backend/Dockerfile](backend/Dockerfile).
 
 ---
 
-## Verification & Test Suite (18/18 Passing)
+## Environment Variables
 
-All physics invariants, API routes, numeric grounding checks, startup model catalog checks, and fallback paths are verified with `pytest`:
+Documented directly from [backend/.env.example](backend/.env.example), [frontend/.env.local.example](frontend/.env.local.example), [backend/database.py](backend/database.py), and [backend/agent.py](backend/agent.py).
+
+### Backend (`backend/.env`)
+
+| Variable | Purpose | Required? |
+|---|---|---|
+| `PGHOST` | PostgreSQL server hostname (default `localhost`) | Optional if `DATABASE_URL` set |
+| `PGPORT` | PostgreSQL server port (default `5432`) | Optional if `DATABASE_URL` set |
+| `PGDATABASE` | Target database name (default `aerocopilot`) | Optional if `DATABASE_URL` set |
+| `PGUSER` | PostgreSQL username (default current OS user or placeholder `postgres`) | Optional if `DATABASE_URL` set |
+| `PGPASSWORD` | PostgreSQL password (leave blank for local trust/peer auth) | Optional if `DATABASE_URL` set |
+| `DATABASE_URL` | Full PostgreSQL DSN (e.g., Neon/Supabase URI with `?sslmode=require`); overrides `PG*` vars | Required for cloud DB / optional locally |
+| `ALLOWED_ORIGINS` | Comma-separated CORS origins (defaults to `*` when unset) | Optional |
+| `GROQ_API_KEY` | Groq API key for primary chat router (`openai/gpt-oss-20b` chain) | Optional (falls back to Gemini if unset) |
+| `GEMINI_API_KEY` | Google Gemini API key (`gemini-embedding-001` 768-dim RAG + Gemini chat fallback chain) | Yes for `/api/chat` & vector RAG (`ILIKE` fallback still works offline) |
+| `GROQ_MODEL` | Optional override for primary Groq model ID (default `openai/gpt-oss-20b`) | Optional |
+| `GEMINI_MODEL` | Optional override for primary Gemini model ID (default `gemini-3.5-flash-lite`) | Optional |
+
+### Frontend (`frontend/.env.local`)
+
+| Variable | Purpose | Required? |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Base URL of the FastAPI backend (defaults to `http://localhost:8000`, no trailing slash) | Optional locally / Required on Vercel |
+
+---
+
+## API Reference
+
+All endpoints are exposed by [backend/main.py](backend/main.py) with auto-generated OpenAPI docs at `GET /docs`.
+
+### System & Database
+
+| Method | Path | Purpose | Key Request Params / Body | Response Information |
+|---|---|---|---|---|
+| `GET` | `/health` | Database connectivity & index counts | None | `HealthResponse` (`status`, `database`, `pgvector_enabled`, `airfoils_count`, `aero_docs_count`) |
+
+### Airfoils & 2D Polars
+
+| Method | Path | Purpose | Key Request Params / Body | Response Information |
+|---|---|---|---|---|
+| `GET` | `/api/airfoils` | List stored airfoils | Query: `category` (optional), `limit` (`1–10000`, default `100`), `offset` (`>= 0`) | `list[AirfoilSummary]` (`id`, `name`, `max_thickness`, `max_camber`, `category_tags`, `description`, `point_count`) |
+| `GET` | `/api/airfoils/{airfoil_name}` | Fetch full airfoil geometry & metadata | Path: `airfoil_name` (DB lookup or dynamic NACA 4/5-digit) | `AirfoilRecord` (`id`, `name`, `max_thickness`, `max_camber`, `coordinates`, `category_tags`, `description`); `404` / `400` on missing/invalid |
+| `POST` | `/api/airfoils/upload` | Parse, normalize, & upsert `.dat` airfoil | Multipart form: `file` (Selig/Lednicer `.dat`), optional `name`, `description` | `AirfoilSummary` |
+| `GET` | `/api/polar/{airfoil_name}` | Run deterministic NeuralFoil polar sweep | Path: `airfoil_name` (DB or NACA 4/5-digit); Query: `reynolds` (`250000`), `alpha_min` (`-5`), `alpha_max` (`16`), `step` (`0.5`) | `PolarAnalysisResponse` (`alpha`, `cl`, `cd`, `cm`, `cl_cd`, `analysis_confidence`, `summary`, `guardrails`) |
+
+### Wing Sizing, 3D Synthesis, Trade Studies & Exports
+
+| Method | Path | Purpose | Key Request Params / Body | Response Information |
+|---|---|---|---|---|
+| `POST` | `/api/wing-sizing` | Deterministic wing loading & static thrust sizing | JSON (`WingSizingRequest`): `mtow_kg`, `wingspan_cm`, `chord_cm`, `cruise_speed_ms` | `WingSizingResponse` (`wing_area_m2`, `aspect_ratio`, `wing_loading_g_dm2`, `reynolds_number`, `stall_speed_ms`, `recommended_thrust`, `assumptions`) |
+| `POST` | `/api/design/synthesize-3d` | Synthesize 3D aircraft & run AeroSandbox VLM | JSON (`Synthesize3DRequest`): `mission_type`, `mtow_kg`, `max_wingspan_cm`, `cruise_speed_ms`, `stall_speed_ms`, `taper_ratio`, `dihedral_deg`, `altitude_m`, `battery_cells`, `battery_mah`, `prop_efficiency`, `runway_surface`, `cg_pct_mac`, `airfoil_override` | Full 3D synthesis payload (`airfoil_selected`, `sizing`, `propulsion`, `aero_3d`, `spanwise_distribution`, `polar_3d`, `mesh_3d`, `flight_envelope`, `static_margin_thresholds`, `guardrails`) |
+| `POST` | `/api/design/trade-study` | Solve Baseline A vs. Variant B side-by-side | JSON (`TradeStudyRequest`): `label_a`, `label_b`, `config_a`, `config_b` | `TradeStudyResponse` (`config_a`, `config_b`, `deltas`, `trade_summary`) |
+| `POST` | `/api/design/export-xflr5` | Export XFLR5 v6 XML + `.dat` ZIP bundle | JSON (`Synthesize3DRequest`) | Binary `application/zip` attachment |
+| `POST` | `/api/design/export-report` | Generate 7-section PDF engineering report | JSON (`Synthesize3DRequest` or pre-solved 3D payload dict) | Binary `application/pdf` attachment |
+
+### Knowledge Retrieval & AI Co-Pilot
+
+| Method | Path | Purpose | Key Request Params / Body | Response Information |
+|---|---|---|---|---|
+| `POST` | `/api/ingest` | Ingest `.pdf`, `.md`, or `.txt` into RAG store | Multipart form: `file` | `IngestResponse` (`source_file`, `chunks_stored`, `characters_processed`) |
+| `GET` | `/api/knowledge/search` | Hybrid semantic + FTS/ILIKE knowledge query | Query: `q`, `top_k` (`1–20`, default `5`) | `{"query": q, "results": [...]}` ranked by RRF score |
+| `POST` | `/api/chat` | Run Multi-LLM tool-calling orchestrator | JSON (`ChatRequest`): `message`, `history`, `provider` (`auto` \| `groq` \| `gemini`) | `ChatResponse` (`reply`, `tool_calls_used`, `visual_payload`, `latency_ms`, `provider_used`, `model_used`, `numeric_grounding_status`) |
+
+---
+
+## Testing and Validation
+
+AeroCopilot enforces physics sanity bounds and response verification across three automated `pytest` suites under [backend/tests/](backend/tests) alongside strict Next.js / TypeScript checks (`22` backend tests passing):
 
 ```bash
+# Backend physics, API, numeric grounding, and fallback validation
 cd backend
 .venv/bin/pytest -v tests/
-```
-Verified test modules (`18 passed` — `18/18`):
-- `tests/test_aero_validation.py` (`13 passed`): NACA 0012 zero-lift & monotonic $C_l(\alpha)$, ISA sea-level/altitude density $\rho(h)$, CG-aft static margin monotonicity & canonical thresholds, surface-dependent takeoff roll monotonicity (`paved < short_grass < long_grass`), invalid airfoil HTTP `404`, and all 7 mission presets via `TestClient` (HTTP `200`, zero `NaN`/`Inf`, `25–33%` CG, `8–15%` SM, physical sanity bounds).
-- `tests/test_agent_guardrails.py` (`5 passed`): grounded reply verification with benign tokens & unit conversions, detection of fabricated metrics (`L/D = 99.4`), single-retry correction loop recovery, persistent-hallucination warning flagging, startup invalid model warning, and structured fallback logging.
 
-Frontend strict TypeScript check and Next.js production build:
-```bash
-cd frontend
+# Frontend typecheck and production build
+cd ../frontend
 npm run typecheck && npm run build
 ```
 
+**Implemented Validation Mechanisms:**
+- **Physical Sanity Assertions (`aero_solver.py`, `aircraft_3d_solver.py`):** Rejects non-positive cruise $C_L$, non-positive induced drag $C_{D,i}$, or $C_{D,\text{total}} \le C_{D,i}$.
+- **Airfoil & Atmosphere Invariants ([test_aero_validation.py](backend/tests/test_aero_validation.py)):** Verifies symmetric NACA 0012 zero-lift ($|C_l(0^\circ)| < 0.02$), monotonic $C_l(\alpha)$ lift slope over $0^\circ\text{–}6^\circ$, ISA sea-level/altitude density $\rho(h)$, CG-aft static margin monotonicity, surface-dependent takeoff roll monotonicity (`paved < short_grass < long_grass`), invalid airfoil HTTP `404` handling, and all 7 mission presets via FastAPI `TestClient` (`200 OK`, finite values, `25%–33%` CG, `8%–15%` static margin, canonical threshold parity).
+- **LLM Guardrails & Fallbacks ([test_agent_guardrails.py](backend/tests/test_agent_guardrails.py)):** Verifies `verify_reply_numbers` passes grounded numeric answers with unit conversions, detects fabricated metrics (e.g., `L/D = 99.4`), exercises single-retry self-correction and persistent-mismatch notice flagging, checks startup missing-model warning logs, and tests HTTP `404` fallback telemetry logging.
+- **API Route & Schema Regression Suite ([test_api_routes.py](backend/tests/test_api_routes.py)):** Verifies mocked `GET /api/airfoils/{airfoil_name}` `200` `AirfoilRecord` serialization, `404` on `AirfoilNotFoundError`, `400` on `ValueError`, and unique route registration across all FastAPI routes (ensuring exactly one `POST /api/design/trade-study`).
+- **Note on Test Scope:** Physics integration tests run against the local PostgreSQL `aerocopilot` database (`TestClient`), while LLM chat loop tests and route regression tests use deterministic local/mocked helpers without external API or live DB dependencies.
+
 ---
 
-## Model Limitations (Conceptual Design Only)
+## Engineering Limitations
 
-AeroCopilot is built strictly for **conceptual aircraft sizing, preliminary stability intuition, and configuration trade studies**—never for structural design, flight-critical certification, or safety-of-flight sign-off without wind-tunnel, high-fidelity RANS CFD, structural load, and flight testing:
+AeroCopilot is designed strictly for **conceptual and preliminary aircraft sizing, educational exploration, and configuration trade studies**. It is **not** a substitute for:
 
-1. **Inviscid Thin-Surface 3D VLM:** `AeroSandbox` `VortexLatticeMethod` computes circulation assuming inviscid, attached, incompressible potential flow over thin lifting surfaces. Fuselage parasitic/interference drag, wing-body fairing losses, landing gear drag, and 3D boundary-layer separation are omitted (tail/fuselage parasitic drag uses a first-order wetted-area approximation).
-2. **2D Polar Extrapolation for Stall & Profile Drag:** Stall angle, $C_{l,\max}$, and viscous profile drag $C_{d,0}$ are approximated from 2D `NeuralFoil` neural-surrogate polars evaluated at the wing MAC Reynolds number. The 3D solver does not capture 3D cross-flow separation, spanwise boundary-layer pumping, tip-vortex-induced stall, or compressibility/Mach effects.
-3. **1st-Order Performance & Propulsion Models:** Ground takeoff roll estimates assume a constant average lift coefficient ($C_L = 0.35$), constant surface rolling friction ($\mu \in \{0.04, 0.10, 0.20\}$), and $0.85 \times T_{\text{static}}$; excess-power climb rate assumes $0.70 \times T_{\text{static}}$ climb lapse; LiPo endurance and range assume constant drivetrain efficiency and 80% usable capacity without dynamic voltage sag or thermal derating.
-4. **Assumed Rigid Airframe & Simplified Inertial/CG Model:** Aeroelastic wing twist/bending and mass-buildup weight distribution are not modeled; the CG location defaults to a mission-calibrated percentage of MAC (`29%–31% MAC`) for parametric exploration.
+- High-fidelity RANS / LES Computational Fluid Dynamics (CFD).
+- Structural Finite Element Analysis (FEA), aeroelastic flutter, or composite/spar load sizing.
+- Wind-tunnel aerodynamic validation.
+- Physical prototype bench thrust / ground-handling tests.
+- Flight testing or certified flight-safety / airworthiness sign-off.
+
+Specific solver approximations documented in the codebase (`aircraft_3d_solver.py`, `report_generator.py`, `Aircraft3DStudio.tsx`):
+- **Inviscid Thin-Surface 3D VLM:** `AeroSandbox` `VortexLatticeMethod` omits fuselage parasitic and interference drag, wing-body junctions, landing gear drag, and 3D boundary-layer flow separation (parasitic drag outside the wing relies on a simplified wetted-area term).
+- **2D Polar Stall & Drag Extrapolation:** Stall angle ($C_{l,\max}$) and viscous profile drag ($C_{d,0}$) are taken from 2D `NeuralFoil` predictions at MAC Reynolds number and do not resolve 3D spanwise stall progression, cross-flow pumping, or compressibility/Mach effects.
+- **1st-Order Flight-Envelope Models:** Ground takeoff roll uses fixed average lift ($C_L = 0.35$), constant rolling friction ($\mu \in \{0.04, 0.10, 0.20\}$), and `0.85x` static thrust; climb rate assumes `0.70x` static thrust lapse; endurance/range assume constant drivetrain efficiency and `80%` usable battery capacity without voltage sag or thermal derating.
+- **Mission-Calibrated Inertial Simplification:** Component weight-and-balance buildup is lumped by default into percentage MAC offsets (`29%–31% MAC`) rather than CAD inertia tensors.
+
+---
+
+## Repository Structure
+
+```text
+aerocopilot/
+├── AGENT_RULES.md                  # Engineering verification, physics sanity, and build standards
+├── PROJECT_SPEC.md                 # Original architecture specification & schema design notes
+├── README.md                       # Main technical documentation
+├── start.sh                        # Executable one-command launcher (Postgres check + FastAPI + Next.js)
+├── docs/
+│   └── images/
+│       ├── dashboard.png           # Application dashboard screenshot
+│       ├── aerodynamic-analysis.png# Spanwise lift & 3D VLM polar screenshot
+│       └── aircraft-design.png     # Normalized airfoil geometry & .dat view screenshot
+├── backend/
+│   ├── Dockerfile                  # Non-root production container image (Port 7860 / $PORT)
+│   ├── .dockerignore               # Container build exclusions
+│   ├── .env.example                # Backend & database configuration template
+│   ├── requirements.txt            # Python backend & solver dependencies
+│   ├── aerocopilot_seed.sql.gz     # Pre-seeded PostgreSQL + pgvector dump (2,156 airfoils, 20 docs)
+│   ├── main.py                     # FastAPI application entrypoint, CORS, lifespan & REST endpoints
+│   ├── models.py                   # SQL DDL schemas & Pydantic v2 API models
+│   ├── database.py                 # PostgreSQL + pgvector connection pool/context & migrations
+│   ├── aero_solver.py              # NeuralFoil 2D solver, dynamic NACA 4/5-digit generator, .dat parser, sizing
+│   ├── aircraft_3d_solver.py       # AeroSandbox 3D VLM synthesizer, flight envelope, XFLR5 ZIP & trade study
+│   ├── guardrails.py               # Canonical static margin thresholds & 2D/3D sanity diagnostics
+│   ├── report_generator.py         # 7-section ReportLab engineering PDF generator
+│   ├── rag_engine.py               # gemini-embedding-001 (768d) + pgvector + tsvector/ILIKE Hybrid RAG
+│   ├── reembed_docs.py             # Idempotent CLI utility to re-embed aero_docs with Gemini
+│   ├── seed_airfoils.py            # UIUC airfoil collection parser & batch PostgreSQL seeder
+│   ├── agent.py                    # Groq/Gemini router, startup model validator, fallback logs & numeric verifier
+│   ├── knowledge_docs/             # Starter aerodynamics Markdown reference corpus (5 files)
+│   └── tests/
+│       ├── test_aero_validation.py # 2D/3D aerodynamics, ISA, static margin, runway & API tests
+│       ├── test_agent_guardrails.py# Post-reply numeric grounding, startup check & fallback tests
+│       └── test_api_routes.py      # Deterministic API route, AirfoilRecord schema & duplicate checks
+└── frontend/
+    ├── .env.example                # Frontend API base URL template
+    ├── .env.local.example          # Local Next.js API base URL template
+    ├── next.config.ts              # Next.js React strict-mode configuration
+    ├── package.json                # Node dependencies & typecheck/build scripts
+    ├── tsconfig.json               # TypeScript compiler configuration
+    └── src/
+        ├── app/                    # Next.js App Router layout, page shell & Tailwind CSS
+        ├── lib/
+        │   ├── api.ts              # Typed Fetch API client backed by NEXT_PUBLIC_API_URL
+        │   └── types.ts            # Shared TypeScript interfaces matching backend schemas
+        └── components/
+            ├── TopNav.tsx          # Header, live DB/KB telemetry pill & upload modal triggers
+            ├── ChatPanel.tsx       # Co-Pilot UI, provider selector, tool-call inspector & latency badges
+            ├── AeroCanvas.tsx      # Split-pane right canvas tabs, 2D polars, airfoil geometry & sizing
+            ├── Aircraft3DStudio.tsx# 3D VLM viewport, live CG/battery/runway controls & limitations box
+            ├── TradeStudyPanel.tsx # Baseline A vs. Variant B comparative matrix & spanwise overlay
+            ├── GuardrailsPanel.tsx # Flight-readiness pass/warn/fail diagnostics panel
+            ├── PlotlyChart.tsx     # Responsive Plotly WebGL/SVG wrapper
+            ├── UploadModals.tsx    # Custom .dat airfoil & PDF/MD knowledge upload dialogs
+            └── ui/                 # Minimal monochrome UI primitives
+```
+
+---
+
+## Future Improvements
+
+The following enhancements are planned or potential next directions and are **not** currently implemented:
+
+- **Lateral-Directional VLM Derivatives:** Enable `beta`, `p`, and `r` derivatives in `run_with_stability_derivatives` to compute weathercock stability ($C_{n\beta}$) and dihedral effect ($C_{l\beta}$) deterministically.
+- **Longitudinal Trim & Elevator Sizing:** Solve required cruise elevator deflection $\delta_e$ ($C_m = 0$) and calculate trim drag penalties directly.
+- **Charts Embedded in PDF Reports & `.stl`/`.obj` Mesh Export:** Embed static plots ($C_l(y)$, 3D $C_L/\alpha$, airfoil cross-sections) into generated PDFs and add watertight 3D `.stl` mesh exports alongside XFLR5 XML.
+- **Saved Design Persistence & CI Automation:** Store design snapshots/trade studies in PostgreSQL and add a GitHub Actions workflow running `pytest` (with a `pgvector` service container) plus `npm run typecheck && npm run build` on every pull request.
+
+---
+
+## Conclusion
+
+**AeroCopilot** demonstrates how deterministic scientific computing and modern LLM orchestration can reinforce each other cleanly when clear architectural boundaries are enforced: **Next.js** provides responsive engineering visualization, **FastAPI + PostgreSQL/`pgvector`** manages airfoil geometry and hybrid retrieval, **NeuralFoil + AeroSandbox VLM** preserve physical correctness, and the **Groq/Gemini Co-Pilot + numeric grounding verifier** translates human mission intent into reproducible aerodynamic trade studies.
+
+- **Repository:** [https://github.com/abhayjha07/aerocopilot](https://github.com/abhayjha07/aerocopilot)
+- **Engineering Workflow Rules:** [AGENT_RULES.md](AGENT_RULES.md)
+- **Original Architecture Specification:** [PROJECT_SPEC.md](PROJECT_SPEC.md)

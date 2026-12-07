@@ -203,22 +203,6 @@ def get_airfoil_detail(airfoil_name: str) -> AirfoilRecord:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-
-@app.post("/api/design/trade-study", response_model=TradeStudyResponse)
-def post_trade_study(payload: TradeStudyRequest) -> dict[str, object]:
-    """Run a side-by-side 3D VLM & flight-envelope trade study (Baseline A vs Variant B)."""
-    try:
-        return run_trade_study(
-            label_a=payload.label_a,
-            label_b=payload.label_b,
-            params_a=payload.config_a.model_dump(),
-            params_b=payload.config_b.model_dump(),
-        )
-    except AirfoilNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
     return AirfoilRecord(
         id=record["id"],
         name=record["name"],
