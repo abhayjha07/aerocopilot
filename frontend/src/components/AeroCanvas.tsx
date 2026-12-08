@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { PlotlyChart } from "./PlotlyChart";
 import { Aircraft3DStudio } from "./Aircraft3DStudio";
+import { AeroShardsHero } from "./AeroShardsHero";
 import { PolarGuardrailPills } from "./GuardrailsPanel";
 import { CountUp } from "@/components/ui/CountUp";
 import { ShinyText } from "@/components/ui/ShinyText";
@@ -404,6 +405,8 @@ export function AeroCanvas({
 
       {/* Main Telemetry & Canvas Scrollport */}
       <div className="min-h-0 flex-1 overflow-y-auto bg-[#000000] p-4">
+          <AeroShardsHero className="mb-4" />
+
           {/* TAB: 3D Aircraft Studio */}
           <div
             role="tabpanel"

@@ -234,3 +234,64 @@ select:user-invalid {
   color: #a1a1aa;
   font-weight: 600;
 }
+
+/* Restraint hero fallback & readability scrim for AeroShards banner */
+:root {
+  --aero-in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --aero-in-oklab: in oklab;
+  }
+}
+
+.aero-hero-fallback-bg {
+  background-color: #09090b;
+  background-image:
+    radial-gradient(
+      ellipse 56% 125% at 86% 42%,
+      rgba(56, 189, 248, 0.16) 0%,
+      rgba(159, 182, 200, 0.08) 44%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 38% 90% at 72% 85%,
+      rgba(56, 189, 248, 0.09) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      to right var(--aero-in-oklab),
+      #09090b 0%,
+      #0b0d12 62%,
+      #0c121b 100%
+    );
+}
+
+.aero-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(159, 182, 200, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(159, 182, 200, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 12%,
+    rgba(0, 0, 0, 0.35) 55%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 12%,
+    rgba(0, 0, 0, 0.35) 55%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+}
+
+.aero-hero-scrim {
+  background: linear-gradient(
+    to right var(--aero-in-oklab),
+    rgba(9, 9, 11, 0.94) 0%,
+    rgba(9, 9, 11, 0.84) 46%,
+    rgba(9, 9, 11, 0.28) 100%
+  );
+}
