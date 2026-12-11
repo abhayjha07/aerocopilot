@@ -251,7 +251,7 @@ export function AeroCanvas({
                   setFilterText(val);
                   if (val.trim()) setSelectedInput(val.trim());
                 }}
-                placeholder="Filter 2,150+ airfoils or NACA..."
+                placeholder="Find airfoil or enter NACA 2412"
                 aria-label="Filter airfoils or enter NACA code"
                 className="w-full rounded-[4px] border border-[#27272A] bg-[#141417] py-1.5 pr-2.5 pl-8 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#3F3F46] focus:outline-none sm:w-48"
               />
@@ -283,7 +283,7 @@ export function AeroCanvas({
               className="inline-flex items-center gap-1 rounded-[4px] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#000000] transition hover:bg-zinc-200 disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Add &amp; Solve</span>
+              <span>Add to comparison</span>
             </button>
 
             <button
@@ -292,7 +292,7 @@ export function AeroCanvas({
               onClick={() => onSelectAirfoil(selectedInput, true)}
               className="rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] disabled:opacity-50"
             >
-              Plot Single
+              Analyze only this airfoil
             </button>
 
             {activeAirfoils.length > 0 && (
@@ -405,7 +405,19 @@ export function AeroCanvas({
 
       {/* Main Telemetry & Canvas Scrollport */}
       <div className="min-h-0 flex-1 overflow-y-auto bg-[#000000] p-4">
-          <AeroShardsHero className="mb-4" />
+          <AeroShardsHero
+            className="mb-4"
+            onComparePolars={() => onTabChange("polars")}
+            onDesignAircraft={() => onTabChange("studio3d")}
+          />
+          {activeAirfoils.length === 2 &&
+            activeAirfoils.some((a) => a.name === "goe506") &&
+            activeAirfoils.some((a) => a.name === "s3021") && (
+              <p className="mb-4 rounded-md border border-[#27272A] bg-[#0C0C0E] px-3 py-2 text-xs text-[#A1A1AA]">
+                Starter comparison: GOE 506 and S3021 at Re {reynolds.toLocaleString()}.
+                Curves are computed by NeuralFoil. Choose another section above to compare your own candidates.
+              </p>
+            )}
 
           {/* TAB: 3D Aircraft Studio */}
           <div

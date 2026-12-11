@@ -42,13 +42,15 @@ function resolveViewportProfile(): ViewportProfile {
 
 interface AeroShardsHeroProps {
   className?: string;
+  onComparePolars: () => void;
+  onDesignAircraft: () => void;
 }
 
 /**
  * Restrained dashboard welcome banner with client-only WebGPU AeroShards backdrop
  * and automatic static aerospace CSS fallback when WebGPU is unavailable or errors.
  */
-export function AeroShardsHero({ className = "" }: AeroShardsHeroProps) {
+export function AeroShardsHero({ className = "", onComparePolars, onDesignAircraft }: AeroShardsHeroProps) {
   const [gpuStatus, setGpuStatus] = useState<GpuStatus>("checking");
   const [viewport, setViewport] = useState<ViewportProfile>(DESKTOP_PROFILE);
   const [userPaused, setUserPaused] = useState(false);
@@ -173,12 +175,23 @@ export function AeroShardsHero({ className = "" }: AeroShardsHeroProps) {
           </div>
 
           <h2 className="mt-1 text-base font-semibold tracking-tight text-[#FAFAFA] sm:text-lg">
-            Conceptual Airfoil &amp; 3D Aircraft Synthesis
+            Compare airfoils. Explore an aircraft design.
           </h2>
 
           <p className="mt-1 max-w-lg text-xs leading-relaxed text-[#A1A1AA] sm:text-[13px]">
-            Compare 2,150+ UIUC sections with NeuralFoil, evaluate 3D AeroSandbox
-            vortex-lattice stability, and iterate wing-sizing trade studies.
+            Choose an airfoil and Reynolds number to compare lift and drag, or
+            enter a mission brief to size a 3D aircraft. No AI key needed for these workflows.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={onComparePolars} className="rounded-[4px] bg-white px-3 py-2 text-xs font-semibold text-black transition hover:bg-zinc-200">
+              Compare 2D polars
+            </button>
+            <button type="button" onClick={onDesignAircraft} className="rounded-[4px] border border-[#3F3F46] bg-[#141417] px-3 py-2 text-xs font-medium text-[#FAFAFA] transition hover:bg-[#27272A]">
+              Design a 3D aircraft
+            </button>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-[#A1A1AA]">
+            Solver predictions for conceptual design · not measured flight data.
           </p>
         </div>
 

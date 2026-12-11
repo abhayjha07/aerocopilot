@@ -100,7 +100,7 @@ export function ChatPanel({
               onClick={() => setShowPresets((prev) => !prev)}
               className="inline-flex items-center gap-1 rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-0.5 font-mono text-[10px] text-[#A1A1AA] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] hover:text-[#FAFAFA]"
             >
-              <span>Presets</span>
+              <span>Example requests</span>
               <ChevronDown
                 className={`h-3 w-3 transition-transform ${
                   showPresets ? "rotate-180" : ""
@@ -165,26 +165,19 @@ export function ChatPanel({
             <div className="space-y-3">
               <div className="rounded-md border border-[#222226] bg-[#0C0C0E] p-3.5 text-xs leading-relaxed text-[#A1A1AA]">
                 <p className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#FAFAFA]">
-                  Deterministic Physics Co-pilot
+                  Plan your next design study
                 </p>
                 <p>
-                  Every C<sub>l</sub>, C<sub>d</sub>, C<sub>m</sub>, Reynolds
-                  number, 3D VLM stability derivative, and flight envelope is
-                  solved deterministically via{" "}
-                  <code className="rounded-[4px] border border-[#27272A] bg-[#141417] px-1 py-0.5 font-mono text-[#FAFAFA]">
-                    NeuralFoil
-                  </code>{" "}
-                  and{" "}
-                  <code className="rounded-[4px] border border-[#27272A] bg-[#141417] px-1 py-0.5 font-mono text-[#FAFAFA]">
-                    AeroSandbox
-                  </code>
-                  .
+                  Ask for an airfoil comparison, describe a cargo or UAV mission,
+                  or explore aerodynamic theory. The assistant calls NeuralFoil and
+                  AeroSandbox for numerical results. Chat requires a configured
+                  Groq or Gemini API key; use the workbench controls without one.
                 </p>
               </div>
 
               <div className="space-y-1.5">
                 <p className="px-0.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                  Quick-start engineering prompts
+                  Example requests · sends to AI assistant
                 </p>
                 <div className="grid gap-1.5">
                   {PRESET_PROMPTS.map((preset) => (
@@ -197,7 +190,7 @@ export function ChatPanel({
                     >
                       <span>{preset}</span>
                       <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-[#71717A]">
-                        RUN →
+                        ASK →
                       </span>
                     </button>
                   ))}
@@ -343,7 +336,7 @@ export function ChatPanel({
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[4px] bg-[#FFFFFF] px-3 text-xs font-medium text-[#000000] transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Send</span>
+            <span>Ask co-pilot</span>
           </button>
         </div>
       </form>

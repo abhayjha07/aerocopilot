@@ -532,7 +532,7 @@ def synthesize_and_solve_3d(
     cd_total = cd_profile_total + cd_induced
     ld_3d = cl_3d / max(cd_total, 1e-6)
 
-    # Physical sanity bounds enforcement (AGENT_RULES.md Rule 3)
+    # Physical sanity bounds enforcement (docs/DEVELOPMENT.md section 3)
     if cl_3d <= 0.0:
         raise ValueError(f"Physical sanity violation: 3D CL={cl_3d} <= 0 at cruise.")
     if cd_induced <= 0.0:
