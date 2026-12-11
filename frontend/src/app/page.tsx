@@ -385,7 +385,7 @@ export default function AeroCopilotWorkbench() {
           isDraggingSplit ? "select-none cursor-col-resize" : ""
         }`}
       >
-        <div className="h-[46%] min-h-[300px] w-full min-w-0 shrink-0 lg:h-full lg:w-[var(--chat-pane-width)] lg:min-w-[320px] lg:max-w-[48%]">
+        <div className="order-2 h-[28%] min-h-[200px] w-full min-w-0 shrink-0 lg:order-none lg:h-full lg:w-[var(--chat-pane-width)] lg:min-w-[320px] lg:max-w-[48%]">
           <ChatPanel
             messages={messages}
             isLoading={chatLoading}
@@ -429,7 +429,7 @@ export default function AeroCopilotWorkbench() {
 
         <div
           ref={rightPaneRef}
-          className="relative min-h-0 min-w-0 flex-1 lg:min-w-[52%]"
+          className="relative order-1 min-h-0 min-w-0 flex-1 lg:order-none lg:min-w-[52%]"
         >
           {isDraggingSplit && (
             <div

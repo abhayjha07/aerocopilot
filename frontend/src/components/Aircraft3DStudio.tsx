@@ -928,6 +928,10 @@ export function Aircraft3DStudio({
 
   return (
     <div className="space-y-3.5">
+      <p className="text-xs leading-relaxed text-[#A1A1AA]">
+        Example mission inputs are prefilled. Adjust the brief, then run 3D VLM to
+        compute a design. Results are modeled estimates for conceptual design.
+      </p>
       {/* Collapsible Mission Brief Top Bar */}
       <section
         aria-labelledby={formHeadingId}

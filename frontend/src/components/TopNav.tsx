@@ -32,7 +32,7 @@ export function TopNav({
             <DecryptedText text="AeroCopilot" durationMs={460} />
           </h1>
           <span className="hidden shrink-0 rounded-[4px] border border-[#222226] bg-[#141417] px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#71717A] xl:inline-flex xl:items-center">
-            VLM · NEURALFOIL · HYBRID RAG
+            AIRFOIL COMPARISON & AIRCRAFT SIZING
           </span>
         </div>
       </div>
@@ -64,7 +64,7 @@ export function TopNav({
               </span>
             </span>
           ) : (
-            <span className="font-mono text-[#EF4444]">Offline</span>
+            <span className="font-mono text-[#A1A1AA]">{healthError ? "Backend unavailable" : "Connecting…"}</span>
           )}
 
           <button
@@ -83,7 +83,7 @@ export function TopNav({
           className="inline-flex h-7 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#1E1E22]"
         >
           <FileUp className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-          <span>Upload .dat</span>
+          <span>Upload airfoil (.dat)</span>
         </button>
 
         <button
@@ -92,7 +92,7 @@ export function TopNav({
           className="inline-flex h-7 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#1E1E22]"
         >
           <BookPlus className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-          <span>Ingest Knowledge Doc</span>
+          <span>Add reference document</span>
         </button>
       </div>
     </header>

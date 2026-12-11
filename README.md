@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-15-09090B?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" /></a>
-  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.165-09090B?style=flat-square&logo=fastapi&logoColor=38BDF8" alt="FastAPI 0.165" /></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.167-09090B?style=flat-square&logo=fastapi&logoColor=38BDF8" alt="FastAPI 0.167" /></a>
   <a href="https://github.com/peterdsharpe/NeuralFoil"><img src="https://img.shields.io/badge/NeuralFoil-0.3.3-09090B?style=flat-square&color=0C0C0E" alt="NeuralFoil 0.3.3" /></a>
   <a href="https://github.com/peterdsharpe/AeroSandbox"><img src="https://img.shields.io/badge/AeroSandbox_VLM-4.2.10-09090B?style=flat-square&color=0C0C0E" alt="AeroSandbox 4.2.10" /></a>
   <a href="https://github.com/pgvector/pgvector"><img src="https://img.shields.io/badge/PostgreSQL-pgvector_768d-09090B?style=flat-square&logo=postgresql&logoColor=38BDF8" alt="PostgreSQL pgvector" /></a>
@@ -159,17 +159,20 @@ flowchart TB
 
 ## Technology Stack
 
-Versions below are verified directly against `backend/.venv` installed metadata and [frontend/package.json](frontend/package.json).
+Versions below reflect the fresh install of commit `5622bc7` on 11 December 2026.
+See [the clean-checkout verification record](docs/SETUP_VERIFICATION.md) for exact
+commands, runtime versions, and walkthrough results. Python requirements are
+unpinned; these versions describe that run, not a dependency lock.
 
 | Category | Technologies & Verified Versions |
 |---|---|
 | **Frontend** | Next.js (`^15.3.0`, verified build `15.5.29`), React (`^19.0.0`), TypeScript (`^5.8.0`), Tailwind CSS (`^4.1.0`), `plotly.js-dist-min` (`^2.35.3`), `lucide-react` (`^0.511.0`), `react-markdown` (`^10.1.0`), `remark-gfm` (`^4.0.1`) |
-| **Backend** | Python `3.12+` (verified on `3.14.3` & `python:3.11-slim` Docker), FastAPI (`0.165.0`), Uvicorn (`0.55.0`), Pydantic (`2.14.4`), `httpx` (`0.29.0`), `python-dotenv`, `python-multipart` |
+| **Backend** | Python `3.12+` (verified on `3.14.3`; Docker base is `python:3.11-slim`, not tested in this run), FastAPI (`0.167.0`), Uvicorn (`0.56.0`), Pydantic (`2.14.4`), `httpx` (`0.29.0`), `python-dotenv`, `python-multipart` |
 | **Computational Aerodynamics** | `NeuralFoil` (`0.3.3`), `AeroSandbox` (`4.2.10` VLM), `NumPy` (`2.5.5`), `SciPy` (`1.18.1`) |
-| **AI & LLM Orchestration** | `groq` SDK (`1.7.0` — `openai/gpt-oss-20b` primary; `openai/gpt-oss-120b`, `qwen/qwen3.8-27b` fallbacks), `google-genai` SDK (`3.6.1` — `gemini-3.5-flash-lite` primary fallback chain) |
-| **Database** | PostgreSQL 16 with `pgvector` (`0.5.1`, `VECTOR(768)` HNSW cosine index + GIN `tsvector` FTS) and `psycopg2-binary` (`2.9.13`) |
+| **AI & LLM Orchestration** | `groq` SDK (`1.7.0` — `openai/gpt-oss-20b` primary; `openai/gpt-oss-120b`, `qwen/qwen3.8-27b` fallbacks), `google-genai` SDK (`3.9.0` — `gemini-3.5-flash-lite` primary fallback chain) |
+| **Database** | PostgreSQL `16.15` with server extension `pgvector` `0.8.7` (`VECTOR(768)` HNSW cosine index + GIN `tsvector` FTS), Python client `pgvector` `0.5.1`, and `psycopg2-binary` `2.9.13` |
 | **Retrieval & Embeddings** | Google `gemini-embedding-001` API (`output_dimensionality=768`, L2-normalized) + Reciprocal Rank Fusion + SQL `tsvector` & `ILIKE` keyword fallback (`rag_engine.py`, zero local PyTorch dependency) |
-| **Reporting & Validation** | `ReportLab` (`5.1.3`) PDF engine, `pypdf` (`7.2.0`), Python `xml.etree.ElementTree` + `zipfile` XFLR5 exporter, `pytest` (`9.2.0`) |
+| **Reporting & Validation** | `ReportLab` (`5.1.3`) PDF engine, `pypdf` (`7.3.1`), Python `xml.etree.ElementTree` + `zipfile` XFLR5 exporter, `pytest` (`9.2.0`) |
 
 ---
 
@@ -177,87 +180,106 @@ Versions below are verified directly against `backend/.venv` installed metadata 
 
 ### Prerequisites
 
-- **Python** 3.11+ (verified locally on Python 3.14; containerized on `python:3.11-slim`)
-- **Node.js** 20+ and **npm**
-- **PostgreSQL 16** with **`pgvector`** extension enabled
+- Python 3.12+ (this checkout was validated with Python 3.14).
+- Node.js 20+ and npm.
+- A running PostgreSQL 16 server with the `pgvector` extension installed on the server,
+  plus `createdb` and `psql` on your PATH. Use a current PostgreSQL 16 client (16.15+
+  for the bundled dump's `\restrict` command).
 
-### 1. Clone the Repository
+The deterministic workbench needs PostgreSQL but **no AI API key**. Chat needs
+at least one of `GROQ_API_KEY` or `GEMINI_API_KEY`; vector search additionally
+needs Gemini. With no Gemini key, retrieval falls back to SQL keyword search.
+
+### 1. Clone and install
+
+Run from the repository root:
 
 ```bash
 git clone https://github.com/abhayjha07/aerocopilot.git
 cd aerocopilot
+python3 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements.txt
+cp backend/.env.example backend/.env
+npm ci --prefix frontend
+cp frontend/.env.local.example frontend/.env.local
 ```
 
-### 2. PostgreSQL & `pgvector` Setup
+Edit `backend/.env` before starting. For a local database, set `PGUSER` to your
+PostgreSQL role (often your OS username), `PGPASSWORD` to its password or blank
+for local trust authentication, and keep `PGDATABASE=aerocopilot`. Leave API keys
+blank for the deterministic walkthrough. Never commit your `.env` files.
+Frontend dependencies use the committed npm lockfile; Python dependencies in
+`requirements.txt` are currently unpinned, so future installs may resolve newer versions.
 
-Create the `aerocopilot` database and enable the `vector` extension:
+### 2. Create and populate the database
+
+For the default local setup, using the same PostgreSQL role as `backend/.env`:
 
 ```bash
-createdb aerocopilot
-psql -d aerocopilot -c "CREATE EXTENSION IF NOT EXISTS vector;"
+# Replace YOUR_DB_ROLE with PGUSER from backend/.env.
+createdb -h localhost -p 5432 -U YOUR_DB_ROLE aerocopilot
+psql -h localhost -p 5432 -U YOUR_DB_ROLE -d aerocopilot -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector;"
+gzip -dc backend/aerocopilot_seed.sql.gz | psql -h localhost -p 5432 -U YOUR_DB_ROLE -d aerocopilot -v ON_ERROR_STOP=1
 ```
 
-### 3. Backend Virtual Environment & Dependencies
+Restore into a **new, empty database**; the dump creates tables and includes
+precomputed airfoil coordinates and knowledge embeddings. If `vector` is
+unavailable, install pgvector for your PostgreSQL server before retrying.
+For a remote database, pass the same connection URI used by `DATABASE_URL` to
+`psql` and create the empty database through your database provider first.
+
+Alternatively, skip the dump and run `cd backend && .venv/bin/python seed_airfoils.py`.
+The seeder initializes the schema, fetches the UIUC collection from the AeroSandbox
+mirror (falling back to the installed AeroSandbox collection), and loads starter
+reference documents. Gemini embeddings are optional. Re-embedding is only needed
+when deliberately refreshing existing vectors: `cd backend && .venv/bin/python reembed_docs.py`.
+
+### 3. Start and check
 
 ```bash
+# From the repository root; no chmod step required.
+bash start.sh
+```
+
+Open [the workbench](http://localhost:3000) and check
+[backend health](http://localhost:8000/health). Health should report `status: "ok"`,
+`pgvector_enabled: true`, and a nonzero `airfoils_count`. API docs are at
+[localhost:8000/docs](http://localhost:8000/docs). Stop both servers with Ctrl+C.
+
+If the launcher reports a database error, check that PostgreSQL is running and
+that `backend/.env` matches your connection. For a `DATABASE_URL` connection,
+use the manual commands below: the launcher's `pg_isready` probe uses `PGHOST` /
+`PGPORT` and does not parse the URI. If the UI says “Backend unavailable,” check
+the backend terminal and `NEXT_PUBLIC_API_URL` in `frontend/.env.local`, then
+use the header's refresh control after resolving the connection.
+
+Manual launch, in two terminals from the repository root:
+
+```bash
+# Terminal 1
 cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2
+cd frontend
+npm run dev
 ```
 
-### 4. Configure Environment Variables
+Docker backend configuration is in [backend/Dockerfile](backend/Dockerfile).
 
-```bash
-cp .env.example .env
-# Edit backend/.env with your PostgreSQL credentials and Groq / Gemini API keys
-```
+### Short walkthrough: compare two airfoils without AI keys
 
-### 5. Seed or Restore the Database
+1. Open the workbench. GOE 506 and S3021 load as a labeled starter comparison
+   at Reynolds number 250,000; these are computed predictions, not flight measurements.
+2. Click **Compare 2D polars** to inspect lift, drag, and lift-to-drag curves.
+3. Enter `naca2412` in the airfoil field and click **Add to comparison**.
+   Change the **Re** slider to recompute curves for the active sections.
+4. Open **Geometry & .dat** to inspect the section and download its coordinates.
+   For a different workflow, **Design a 3D aircraft** opens a prefilled example
+   mission brief; edit its inputs and click **Synthesize & Run 3D VLM**.
 
-**Option A — Restore precomputed cloud seed (`2,156` airfoils + `20` knowledge chunks already embedded):**
-
-```bash
-gunzip -c aerocopilot_seed.sql.gz | psql -d aerocopilot
-# Re-embed knowledge chunks with gemini-embedding-001 if migrating older vectors (idempotent):
-.venv/bin/python reembed_docs.py
-```
-
-**Option B — Seed UIUC airfoils & starter knowledge docs from scratch:**
-
-```bash
-.venv/bin/python seed_airfoils.py
-```
-
-### 6. Frontend Setup
-
-```bash
-cd ../frontend
-npm install
-cp .env.local.example .env.local
-cd ..
-```
-
-### 7. Launch Full Stack
-
-**One-Command Launch (`start.sh`):** Checks that PostgreSQL is accepting connections, launches FastAPI (`http://localhost:8000`) and Next.js (`http://localhost:3000`), and traps `INT TERM EXIT` to terminate child processes cleanly on `Ctrl+C`:
-
-```bash
-chmod +x start.sh
-./start.sh
-```
-
-**Manual Two-Terminal Launch (Alternative):**
-
-```bash
-# Terminal 1 — Backend
-cd backend && .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-
-# Terminal 2 — Frontend
-cd frontend && npm run dev
-```
-
-Open `http://localhost:3000` in your browser. Backend deployment configuration for Docker (`PORT=7860`, non-root user) is provided in [backend/Dockerfile](backend/Dockerfile).
+All results are conceptual model predictions. Review the displayed model limitations
+before interpreting a design.
 
 ---
 
@@ -277,7 +299,7 @@ Documented directly from [backend/.env.example](backend/.env.example), [frontend
 | `DATABASE_URL` | Full PostgreSQL DSN (e.g., Neon/Supabase URI with `?sslmode=require`); overrides `PG*` vars | Required for cloud DB / optional locally |
 | `ALLOWED_ORIGINS` | Comma-separated CORS origins (defaults to `*` when unset) | Optional |
 | `GROQ_API_KEY` | Groq API key for primary chat router (`openai/gpt-oss-20b` chain) | Optional (falls back to Gemini if unset) |
-| `GEMINI_API_KEY` | Google Gemini API key (`gemini-embedding-001` 768-dim RAG + Gemini chat fallback chain) | Yes for `/api/chat` & vector RAG (`ILIKE` fallback still works offline) |
+| `GEMINI_API_KEY` | Google Gemini API key (`gemini-embedding-001` 768-dim RAG + Gemini chat fallback chain) | Optional for chat if Groq is configured; required for vector embeddings (SQL keyword fallback works without it) |
 | `GROQ_MODEL` | Optional override for primary Groq model ID (default `openai/gpt-oss-20b`) | Optional |
 | `GEMINI_MODEL` | Optional override for primary Gemini model ID (default `gemini-3.5-flash-lite`) | Optional |
 
@@ -330,7 +352,7 @@ All endpoints are exposed by [backend/main.py](backend/main.py) with auto-genera
 
 ## Testing and Validation
 
-AeroCopilot enforces physics sanity bounds and response verification across three automated `pytest` suites under [backend/tests/](backend/tests) alongside strict Next.js / TypeScript checks (`22` backend tests passing):
+AeroCopilot enforces physics sanity bounds and response verification across three automated `pytest` suites under [backend/tests/](backend/tests) alongside strict Next.js / TypeScript checks (run the suites below against your configured database):
 
 ```bash
 # Backend physics, API, numeric grounding, and fallback validation
@@ -373,11 +395,10 @@ Specific solver approximations documented in the codebase (`aircraft_3d_solver.p
 
 ```text
 aerocopilot/
-├── AGENT_RULES.md                  # Engineering verification, physics sanity, and build standards
-├── PROJECT_SPEC.md                 # Original architecture specification & schema design notes
 ├── README.md                       # Main technical documentation
 ├── start.sh                        # Executable one-command launcher (Postgres check + FastAPI + Next.js)
 ├── docs/
+│   ├── DEVELOPMENT.md             # Contributor guidance and validation standards
 │   └── images/
 │       ├── dashboard.png           # Application dashboard screenshot
 │       ├── aerodynamic-analysis.png# Spanwise lift & 3D VLM polar screenshot
@@ -445,5 +466,4 @@ The following enhancements are planned or potential next directions and are **no
 **AeroCopilot** demonstrates how deterministic scientific computing and modern LLM orchestration can reinforce each other cleanly when clear architectural boundaries are enforced: **Next.js** provides responsive engineering visualization, **FastAPI + PostgreSQL/`pgvector`** manages airfoil geometry and hybrid retrieval, **NeuralFoil + AeroSandbox VLM** preserve physical correctness, and the **Groq/Gemini Co-Pilot + numeric grounding verifier** translates human mission intent into reproducible aerodynamic trade studies.
 
 - **Repository:** [https://github.com/abhayjha07/aerocopilot](https://github.com/abhayjha07/aerocopilot)
-- **Engineering Workflow Rules:** [AGENT_RULES.md](AGENT_RULES.md)
-- **Original Architecture Specification:** [PROJECT_SPEC.md](PROJECT_SPEC.md)
+- **Contributor Guide:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
