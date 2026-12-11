@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-15-09090B?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" /></a>
-  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.165-09090B?style=flat-square&logo=fastapi&logoColor=38BDF8" alt="FastAPI 0.165" /></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.167-09090B?style=flat-square&logo=fastapi&logoColor=38BDF8" alt="FastAPI 0.167" /></a>
   <a href="https://github.com/peterdsharpe/NeuralFoil"><img src="https://img.shields.io/badge/NeuralFoil-0.3.3-09090B?style=flat-square&color=0C0C0E" alt="NeuralFoil 0.3.3" /></a>
   <a href="https://github.com/peterdsharpe/AeroSandbox"><img src="https://img.shields.io/badge/AeroSandbox_VLM-4.2.10-09090B?style=flat-square&color=0C0C0E" alt="AeroSandbox 4.2.10" /></a>
   <a href="https://github.com/pgvector/pgvector"><img src="https://img.shields.io/badge/PostgreSQL-pgvector_768d-09090B?style=flat-square&logo=postgresql&logoColor=38BDF8" alt="PostgreSQL pgvector" /></a>
@@ -159,17 +159,20 @@ flowchart TB
 
 ## Technology Stack
 
-Versions below are verified directly against `backend/.venv` installed metadata and [frontend/package.json](frontend/package.json).
+Versions below reflect the fresh install of commit `5622bc7` on 11 December 2026.
+See [the clean-checkout verification record](docs/SETUP_VERIFICATION.md) for exact
+commands, runtime versions, and walkthrough results. Python requirements are
+unpinned; these versions describe that run, not a dependency lock.
 
 | Category | Technologies & Verified Versions |
 |---|---|
 | **Frontend** | Next.js (`^15.3.0`, verified build `15.5.29`), React (`^19.0.0`), TypeScript (`^5.8.0`), Tailwind CSS (`^4.1.0`), `plotly.js-dist-min` (`^2.35.3`), `lucide-react` (`^0.511.0`), `react-markdown` (`^10.1.0`), `remark-gfm` (`^4.0.1`) |
-| **Backend** | Python `3.12+` (verified on `3.14.3` & `python:3.11-slim` Docker), FastAPI (`0.165.0`), Uvicorn (`0.55.0`), Pydantic (`2.14.4`), `httpx` (`0.29.0`), `python-dotenv`, `python-multipart` |
+| **Backend** | Python `3.12+` (verified on `3.14.3`; Docker base is `python:3.11-slim`, not tested in this run), FastAPI (`0.167.0`), Uvicorn (`0.56.0`), Pydantic (`2.14.4`), `httpx` (`0.29.0`), `python-dotenv`, `python-multipart` |
 | **Computational Aerodynamics** | `NeuralFoil` (`0.3.3`), `AeroSandbox` (`4.2.10` VLM), `NumPy` (`2.5.5`), `SciPy` (`1.18.1`) |
-| **AI & LLM Orchestration** | `groq` SDK (`1.7.0` — `openai/gpt-oss-20b` primary; `openai/gpt-oss-120b`, `qwen/qwen3.8-27b` fallbacks), `google-genai` SDK (`3.6.1` — `gemini-3.5-flash-lite` primary fallback chain) |
-| **Database** | PostgreSQL 16 with `pgvector` (`0.5.1`, `VECTOR(768)` HNSW cosine index + GIN `tsvector` FTS) and `psycopg2-binary` (`2.9.13`) |
+| **AI & LLM Orchestration** | `groq` SDK (`1.7.0` — `openai/gpt-oss-20b` primary; `openai/gpt-oss-120b`, `qwen/qwen3.8-27b` fallbacks), `google-genai` SDK (`3.9.0` — `gemini-3.5-flash-lite` primary fallback chain) |
+| **Database** | PostgreSQL `16.15` with server extension `pgvector` `0.8.7` (`VECTOR(768)` HNSW cosine index + GIN `tsvector` FTS), Python client `pgvector` `0.5.1`, and `psycopg2-binary` `2.9.13` |
 | **Retrieval & Embeddings** | Google `gemini-embedding-001` API (`output_dimensionality=768`, L2-normalized) + Reciprocal Rank Fusion + SQL `tsvector` & `ILIKE` keyword fallback (`rag_engine.py`, zero local PyTorch dependency) |
-| **Reporting & Validation** | `ReportLab` (`5.1.3`) PDF engine, `pypdf` (`7.2.0`), Python `xml.etree.ElementTree` + `zipfile` XFLR5 exporter, `pytest` (`9.2.0`) |
+| **Reporting & Validation** | `ReportLab` (`5.1.3`) PDF engine, `pypdf` (`7.3.1`), Python `xml.etree.ElementTree` + `zipfile` XFLR5 exporter, `pytest` (`9.2.0`) |
 
 ---
 
