@@ -901,3 +901,410 @@ dialog form p {
     margin-bottom: 7px;
   }
 }
+
+/* Instrument surfaces */
+:root {
+  --bg-panel: #0b1522;
+  --bg-canvas: #060d17;
+  --bg-elevated: #112235;
+  --border-hairline: #1c344a;
+  --radius: 8px;
+  --accent-primary: #5ee6ff;
+}
+.workspace {
+  background:
+    linear-gradient(#284c6b19 1px, transparent 1px),
+    linear-gradient(90deg, #284c6b19 1px, transparent 1px),
+    radial-gradient(ellipse at 35% 0%, #0e2134, transparent 70%);
+  background-size:
+    32px 32px,
+    32px 32px,
+    auto;
+}
+.topbar h1 {
+  font-style: italic;
+  letter-spacing: -1px;
+  font-weight: 760;
+}
+.opening,
+.rail,
+.commands button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.opening {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.opening small,
+.caption,
+.instrument,
+.rail,
+.commands h2 {
+  font: 11px var(--font-mono);
+  color: #99b7cf;
+}
+.opening small {
+  letter-spacing: 0.14em;
+  color: var(--accent-primary);
+}
+.opening h2 {
+  font-size: clamp(26px, 3.9cqw, 48px);
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  line-height: 1.25;
+  margin: 4px 0;
+}
+.opening em {
+  color: var(--accent-primary);
+  font-style: normal;
+}
+.opening p {
+  color: #abc1d6;
+  font-size: 13px;
+}
+.opening .action {
+  white-space: nowrap;
+  background: #12314a;
+  border-color: #285573;
+  color: #adf4ff;
+}
+.skip {
+  font-size: 11px;
+  color: #99b7cf;
+  display: block;
+  margin: 8px auto 0;
+}
+.instrument,
+.empty,
+.commands {
+  background: #081524;
+  border: 1px solid #25475e;
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px #0003;
+}
+.rail {
+  padding: 7px 11px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rail button,
+.commands button,
+.rail select {
+  border: 1px solid transparent;
+  min-height: 30px;
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 5px;
+}
+.rail button[aria-pressed="false"] {
+  opacity: 0.65;
+}
+.rail button[aria-pressed="true"],
+.rail button:hover,
+.commands button:hover,
+.rail select {
+  background: #133047;
+  color: #a8f4ff;
+  border-color: #245477;
+}
+.rail .push {
+  margin-left: auto;
+}
+.tunnel canvas,
+.orbit {
+  display: block;
+  width: 100%;
+  height: clamp(275px, 35cqw, 490px);
+  cursor: crosshair;
+  touch-action: none;
+  border-block: 1px solid #24465f;
+}
+.tunnel canvas:active,
+.orbit:active {
+  cursor: grabbing;
+}
+.controls label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  white-space: nowrap;
+}
+.controls input {
+  width: 50%;
+  min-width: 62px;
+  height: 28px;
+}
+.caption {
+  padding: 1px 14px 11px;
+  line-height: 1.6;
+  font-size: 10px;
+}
+.empty,
+.commands {
+  padding: 22px;
+  font-size: 14px;
+}
+.commands {
+  margin: auto;
+  color: white;
+}
+.commands button {
+  margin-top: 7px;
+  width: 100%;
+  justify-content: start;
+}
+.chart-shell {
+  position: relative;
+}
+.chart-tools {
+  justify-content: end;
+  padding: 0;
+}
+.chart-tools button {
+  min-height: 25px;
+  padding: 3px 6px;
+}
+.enlarged {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #071322;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.enlarged canvas,
+.enlarged .js-plotly-plot,
+.enlarged .orbit {
+  flex: 1;
+  min-height: 240px;
+}
+.workspace:has(.enlarged) {
+  container-type: normal;
+  transform: none;
+}
+main:has(.enlarged) [role="tabpanel"] {
+  animation: none;
+}
+.assistant-pane {
+  transition: width 0.23s ease;
+}
+main.select-none .assistant-pane {
+  transition: none;
+}
+@media (width>=1024px) {
+  main[data-collapsed="true"] .assistant-pane {
+    width: 0;
+    min-width: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  main[data-collapsed="true"] [role="separator"] {
+    display: none;
+  }
+}
+@media (width<1024px) {
+  .topbar .panel-toggle {
+    display: none;
+  }
+}
+@media (width<700px) {
+  .topbar h1 {
+    font-size: 16px;
+  }
+  .topbar svg {
+    max-width: 25px;
+  }
+  .topbar .action {
+    padding: 7px;
+  }
+  .opening {
+    align-items: start;
+    flex-direction: column;
+    margin-bottom: 12px;
+  }
+  .opening > div + div {
+    display: flex;
+    gap: 15px;
+  }
+  .opening p {
+    font-size: 12px;
+  }
+  .opening .action {
+    height: 30px;
+    font-size: 12px;
+  }
+  .opening small {
+    font-size: 9px;
+  }
+  .rail {
+    padding: 6px;
+    gap: 2px;
+  }
+  .rail button {
+    min-width: 32px;
+    min-height: 34px;
+  }
+  .controls label {
+    min-width: 43%;
+    font-size: 11px;
+  }
+  .controls input {
+    flex: 1;
+  }
+  .tunnel canvas {
+    height: 230px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening,
+  .instrument,
+  .js-plotly-plot,
+  .feed article {
+    animation: aero-stagger-in 0.26s both;
+  }
+  .instrument {
+    animation-fill-mode: backwards;
+  }
+  .mesh {
+    animation: drift 8s ease-in-out infinite alternate;
+  }
+  .pending {
+    animation: pulse 1s ease-in-out alternate infinite;
+  }
+  .aero-tab[aria-selected="true"]::after {
+    animation: extend 0.22s ease-out;
+  }
+  @keyframes extend {
+    from {
+      transform: scaleX(0.1);
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(-3px) rotate(-2deg);
+    }
+    to {
+      transform: translateY(4px) rotate(2deg);
+    }
+  }
+  @keyframes pulse {
+    to {
+      opacity: 0.54;
+    }
+  }
+}
+.draft {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(110deg, #0b2b42, #081323);
+  padding: 10px;
+  margin: 0 0 16px;
+  border: var(--edge);
+  font: 12px/1.8 var(--font-mono);
+  color: #aed0ea;
+}
+.draft strong {
+  color: var(--accent-primary);
+}
+.draft svg {
+  width: 100%;
+  height: 150px;
+}
+.orbit {
+  cursor: grab;
+  height: clamp(340px, 46cqw, 630px);
+}
+@container (max-width:599px) {
+  .orbit.pair {
+    height: 480px;
+  }
+  .draft {
+    grid-template-columns: 1fr;
+  }
+  .draft svg {
+    height: 106px;
+  }
+}
+@media (width<700px) {
+  .tunnel .rail:first-child .push {
+    flex-basis: 100%;
+  }
+  .tunnel .rail:first-child {
+    justify-content: space-between;
+  }
+  .tunnel .rail:first-child button {
+    padding: 4px;
+  }
+}
+.katex-display,
+.aero-markdown pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 10px;
+  background: #06111d;
+}
+@media (max-height: 520px) and (width<1024px) {
+  .topbar {
+    height: 43px;
+  }
+  .mobile-switch {
+    position: absolute;
+    top: 4px;
+    left: 32%;
+    width: 30%;
+    padding: 0;
+    border: 0;
+  }
+  .descriptor,
+  .health span {
+    display: none;
+  }
+  .views {
+    height: 40px;
+  }
+  .aero-tab {
+    flex-direction: row;
+  }
+  .workspace {
+    padding-top: 10px;
+  }
+  .opening p,
+  .opening small,
+  .welcome figure {
+    display: none;
+  }
+  .chat-head {
+    height: 40px;
+  }
+  .composer {
+    padding-block: 4px;
+  }
+  .composer p {
+    display: none;
+  }
+}
+@media (width<700px) {
+  .rail.controls {
+    gap: 8px;
+  }
+  .rail.controls label {
+    gap: 5px;
+  }
+  .chips button {
+    min-width: 20px;
+    min-height: 26px;
+  }
+  .conditions {
+    gap: 6px;
+  }
+}

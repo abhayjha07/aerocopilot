@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { Orbit } from "./Orbit";
 import { PlotlyChart } from "./PlotlyChart";
 import type {
   Aircraft3DData,
@@ -53,7 +54,14 @@ interface TradeStudyPanelProps {
 
 type DeltaSentiment = "good" | "bad" | "neutral";
 
+function percent(a?: number, b?: number) {
+  if (a == null || b == null) return null;
+  if (a === 0) return "—";
+  const delta = ((b - a) / Math.abs(a)) * 100;
+  return Number.isFinite(delta) ? formatSigned(delta, 1, "%") : "—";
+}
 interface MetricRowConfig {
+  relative: string | null;
   id: string;
   label: string;
   valA: string;
@@ -100,7 +108,15 @@ export function TradeStudyPanel({
   const labelB = tradeResult?.label_b ?? (variantB.label || "Variant B");
 
   const airfoilOptions = useMemo(() => {
-    const quick = ["goe506", "e423", "s1223", "s3021", "naca2412", "naca4412", "naca0015"];
+    const quick = [
+      "goe506",
+      "e423",
+      "s1223",
+      "s3021",
+      "naca2412",
+      "naca4412",
+      "naca0015",
+    ];
     const seen = new Set<string>(quick);
     const ordered = [...quick];
     for (const af of airfoilsCatalog.slice(0, 300)) {
@@ -173,6 +189,7 @@ export function TradeStudyPanel({
       {
         id: "ld",
         label: "3D Aerodynamic L/D",
+        relative: percent(a.aero_3d.ld_3d, b.aero_3d.ld_3d),
         valA: a.aero_3d.ld_3d.toFixed(2),
         valB: b.aero_3d.ld_3d.toFixed(2),
         deltaStr: formatSigned(deltas.ld_delta, 2),
@@ -181,6 +198,7 @@ export function TradeStudyPanel({
       {
         id: "cl",
         label: "3D Cruise C_L",
+        relative: percent(a.aero_3d.cl_3d, b.aero_3d.cl_3d),
         valA: a.aero_3d.cl_3d.toFixed(3),
         valB: b.aero_3d.cl_3d.toFixed(3),
         deltaStr: formatSigned(deltas.cl_delta, 3),
@@ -189,6 +207,7 @@ export function TradeStudyPanel({
       {
         id: "cd",
         label: "Total 3D C_D",
+        relative: percent(a.aero_3d.cd_total, b.aero_3d.cd_total),
         valA: a.aero_3d.cd_total.toFixed(4),
         valB: b.aero_3d.cd_total.toFixed(4),
         deltaStr: formatSigned(deltas.cd_total_delta, 4),
@@ -197,6 +216,7 @@ export function TradeStudyPanel({
       {
         id: "sm",
         label: "Static Margin (% MAC)",
+        relative: percent(smA, smB),
         valA: `${smA.toFixed(1)}%`,
         valB: `${smB.toFixed(1)}%`,
         deltaStr: formatSigned(deltas.static_margin_delta_pct, 1, "%"),
@@ -205,42 +225,50 @@ export function TradeStudyPanel({
       {
         id: "endurance",
         label: "Cruise Endurance",
-        valA: `${(envA?.endurance_min ?? 0).toFixed(1)} min`,
-        valB: `${(envB?.endurance_min ?? 0).toFixed(1)} min`,
+        relative: percent(envA?.endurance_min, envB?.endurance_min),
+        valA: envA ? `${envA.endurance_min.toFixed(1)} min` : "—",
+        valB: envB ? `${envB.endurance_min.toFixed(1)} min` : "—",
         deltaStr: formatSigned(deltas.endurance_delta_min, 1, " min"),
         sentiment: higherIsBetter(deltas.endurance_delta_min, 0.05),
       },
       {
         id: "range",
         label: "Mission Range",
-        valA: `${(envA?.range_km ?? 0).toFixed(1)} km`,
-        valB: `${(envB?.range_km ?? 0).toFixed(1)} km`,
+        relative: percent(envA?.range_km, envB?.range_km),
+        valA: envA ? `${envA.range_km.toFixed(1)} km` : "—",
+        valB: envB ? `${envB.range_km.toFixed(1)} km` : "—",
         deltaStr: formatSigned(deltas.range_delta_km, 1, " km"),
         sentiment: higherIsBetter(deltas.range_delta_km, 0.05),
       },
       {
         id: "roc",
         label: "Climb Rate (ROC)",
-        valA: `${(envA?.climb_rate_m_s ?? 0).toFixed(2)} m/s`,
-        valB: `${(envB?.climb_rate_m_s ?? 0).toFixed(2)} m/s`,
+        relative: percent(envA?.climb_rate_m_s, envB?.climb_rate_m_s),
+        valA: envA ? `${envA.climb_rate_m_s.toFixed(2)} m/s` : "—",
+        valB: envB ? `${envB.climb_rate_m_s.toFixed(2)} m/s` : "—",
         deltaStr: formatSigned(deltas.climb_rate_delta_m_s, 2, " m/s"),
         sentiment: higherIsBetter(deltas.climb_rate_delta_m_s, 0.02),
       },
       {
         id: "takeoff",
         label: "Takeoff Roll",
-        valA: `${(envA?.takeoff_roll_m ?? 0).toFixed(1)} m (μ=${(envA?.rolling_friction_mu ?? 0.04).toFixed(2)})`,
-        valB: `${(envB?.takeoff_roll_m ?? 0).toFixed(1)} m (μ=${(envB?.rolling_friction_mu ?? 0.04).toFixed(2)})`,
+        relative: percent(envA?.takeoff_roll_m, envB?.takeoff_roll_m),
+        valA: envA ? `${envA.takeoff_roll_m.toFixed(1)} m` : "—",
+        valB: envB ? `${envB.takeoff_roll_m.toFixed(1)} m` : "—",
         deltaStr: formatSigned(deltas.takeoff_roll_delta_m, 1, " m"),
         sentiment: lowerIsBetter(deltas.takeoff_roll_delta_m, 0.1),
       },
       {
         id: "wl",
         label: "Wing Loading (W/S)",
+        relative: percent(
+          a.sizing.wing_loading_g_dm2,
+          b.sizing.wing_loading_g_dm2,
+        ),
         valA: `${a.sizing.wing_loading_g_dm2.toFixed(1)} g/dm²`,
         valB: `${b.sizing.wing_loading_g_dm2.toFixed(1)} g/dm²`,
         deltaStr: formatSigned(deltas.wing_loading_delta_g_dm2, 1, " g/dm²"),
-        sentiment: lowerIsBetter(deltas.wing_loading_delta_g_dm2, 0.2),
+        sentiment: "neutral",
       },
     ];
   }, [tradeResult, deltas]);
@@ -253,7 +281,10 @@ export function TradeStudyPanel({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <GitCompareArrows className="h-4 w-4 text-secondary" aria-hidden="true" />
+          <GitCompareArrows
+            className="h-4 w-4 text-secondary"
+            aria-hidden="true"
+          />
           <h3
             id={headingId}
             className="text-xs font-semibold uppercase tracking-wider text-primary"
@@ -291,7 +322,10 @@ export function TradeStudyPanel({
       <div className="mt-3 rounded-md border border-hairline bg-base p-3">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <ArrowRightLeft className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+            <ArrowRightLeft
+              className="h-3.5 w-3.5 text-secondary"
+              aria-hidden="true"
+            />
             <span className="font-semibold uppercase tracking-wider text-primary">
               Configure Variant B
             </span>
@@ -319,7 +353,10 @@ export function TradeStudyPanel({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+        <div
+          inert={isRunning}
+          className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5"
+        >
           <div>
             <label
               htmlFor="trade-b-airfoil"
@@ -333,7 +370,9 @@ export function TradeStudyPanel({
               list={datalistId}
               value={variantB.airfoilOverride}
               placeholder="auto (or e.g. e423)"
-              onChange={(e) => onChangeVariantB({ airfoilOverride: e.target.value })}
+              onChange={(e) =>
+                onChangeVariantB({ airfoilOverride: e.target.value })
+              }
               className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary placeholder:text-muted focus:border-[#4c6176] focus:outline-none"
             />
             <datalist id={datalistId}>
@@ -464,7 +503,9 @@ export function TradeStudyPanel({
             <select
               id="trade-b-cells"
               value={variantB.batteryCells}
-              onChange={(e) => onChangeVariantB({ batteryCells: e.target.value })}
+              onChange={(e) =>
+                onChangeVariantB({ batteryCells: e.target.value })
+              }
               className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             >
               <option value="3">3S (11.1V)</option>
@@ -503,10 +544,12 @@ export function TradeStudyPanel({
               id="trade-b-eff"
               type="number"
               step="0.01"
-              min="0.1"
-              max="0.98"
+              min="0.21"
+              max="0.95"
               value={variantB.propEfficiency}
-              onChange={(e) => onChangeVariantB({ propEfficiency: e.target.value })}
+              onChange={(e) =>
+                onChangeVariantB({ propEfficiency: e.target.value })
+              }
               className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
@@ -557,6 +600,7 @@ export function TradeStudyPanel({
             <span>{tradeResult.trade_summary}</span>
           </div>
 
+          <Orbit a={tradeResult.config_a} b={tradeResult.config_b} />
           <div className="grid gap-3 xl:grid-cols-2">
             {/* Delta Comparison Matrix */}
             <div className="overflow-x-auto rounded-md border border-hairline bg-panel">
@@ -565,10 +609,12 @@ export function TradeStudyPanel({
                   <tr className="border-b border-hairline bg-elevated font-mono text-[10px] uppercase tracking-wider text-secondary">
                     <th className="px-3 py-2">Metric</th>
                     <th className="px-2.5 py-2 text-primary">
-                      {labelA} ({tradeResult.config_a.airfoil_selected.toUpperCase()})
+                      {labelA} (
+                      {tradeResult.config_a.airfoil_selected.toUpperCase()})
                     </th>
                     <th className="px-2.5 py-2 text-[#F59E0B]">
-                      {labelB} ({tradeResult.config_b.airfoil_selected.toUpperCase()})
+                      {labelB} (
+                      {tradeResult.config_b.airfoil_selected.toUpperCase()})
                     </th>
                     <th className="px-3 py-2 text-right">Delta (B − A)</th>
                   </tr>
@@ -588,10 +634,13 @@ export function TradeStudyPanel({
                       <td className="px-3 py-1.5 text-right">
                         <span
                           className={`telemetry-num inline-block rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold ${badgeClassesForSentiment(
-                            row.sentiment
+                            row.sentiment,
                           )}`}
                         >
-                          {row.deltaStr}
+                          {row.relative === null ? "—" : row.deltaStr}
+                          {row.relative !== null && (
+                            <small className="block">{row.relative}</small>
+                          )}
                         </span>
                       </td>
                     </tr>
@@ -616,8 +665,8 @@ export function TradeStudyPanel({
                           deltas.guardrail_counts_b.FAIL > 0
                             ? "text-[#EF4444]"
                             : deltas.guardrail_counts_b.WARN > 0
-                            ? "text-[#F59E0B]"
-                            : "text-[#10B981]"
+                              ? "text-[#F59E0B]"
+                              : "text-[#10B981]"
                         }`}
                       >
                         {deltas.guardrail_counts_b.FAIL > 0 ? (
@@ -637,9 +686,9 @@ export function TradeStudyPanel({
                           deltas.guardrail_counts_a.FAIL
                             ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]"
                             : deltas.guardrail_counts_b.FAIL >
-                              deltas.guardrail_counts_a.FAIL
-                            ? "border border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]"
-                            : "border border-line bg-elevated text-secondary"
+                                deltas.guardrail_counts_a.FAIL
+                              ? "border border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]"
+                              : "border border-line bg-elevated text-secondary"
                         }`}
                       >
                         {deltas.guardrail_counts_b.FAIL === 0 &&
@@ -648,7 +697,7 @@ export function TradeStudyPanel({
                           ? "NOMINAL"
                           : `${
                               deltas.guardrail_counts_b.FAIL -
-                              deltas.guardrail_counts_a.FAIL >=
+                                deltas.guardrail_counts_a.FAIL >=
                               0
                                 ? "+"
                                 : ""
@@ -672,11 +721,15 @@ export function TradeStudyPanel({
                 <span className="telemetry-num text-[10px] text-muted">
                   Tip/Root:{" "}
                   <span className="text-primary">
-                    {tradeResult.config_a.aero_3d.tip_to_root_cl_ratio.toFixed(2)}
+                    {tradeResult.config_a.aero_3d.tip_to_root_cl_ratio.toFixed(
+                      2,
+                    )}
                   </span>{" "}
                   vs{" "}
                   <span className="text-[#F59E0B]">
-                    {tradeResult.config_b.aero_3d.tip_to_root_cl_ratio.toFixed(2)}
+                    {tradeResult.config_b.aero_3d.tip_to_root_cl_ratio.toFixed(
+                      2,
+                    )}
                   </span>
                 </span>
               </div>

@@ -1,8 +1,10 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import dynamic from "next/dynamic";
+const Answer = dynamic(() => import("./Answer"), {
+  loading: () => <span role="status">Formatting answer…</span>,
+});
 import {
   Bot,
   ChevronDown,
@@ -25,7 +27,6 @@ import type {
 } from "@/lib/types";
 
 const PRESET_PROMPTS = [
-  "Compare GOE 506 vs S3021 at Re 250k",
   "Design a 3D 3kg cargo aircraft with 200cm span at 14 m/s cruise & 8.5 m/s stall",
   "Compare S1223 vs E423 on my 3kg cargo lifter",
   "Explain static margin & tail volume sizing",
@@ -115,6 +116,7 @@ function CopyAnswer({ text }: { text: string }) {
   );
 }
 interface ChatPanelProps {
+  context: string;
   profile?: AirfoilDetail;
   messages: ChatMessage[];
   isLoading: boolean;
@@ -124,6 +126,7 @@ interface ChatPanelProps {
 }
 
 export function ChatPanel({
+  context,
   profile,
   messages,
   isLoading,
@@ -205,20 +208,27 @@ export function ChatPanel({
           {(messages.length === 0 || showPresets) && (
             <div className="examples">
               <h4>Suggested requests</h4>
-              {PRESET_PROMPTS.map((prompt, i) => {
+              {[context, ...PRESET_PROMPTS].map((prompt, i) => {
                 const Icon = [ChartSpline, Box, ChartSpline, BookOpen][i];
                 return (
                   <button
                     disabled={isLoading}
                     key={prompt}
                     title={prompt}
-                    onClick={() => submitText(prompt)}
+                    onClick={() => {
+                      setInput(prompt);
+                      document
+                        .querySelector<HTMLTextAreaElement>(
+                          ".composer textarea",
+                        )
+                        ?.focus();
+                    }}
                   >
                     <Icon size={16} />
                     <span>
                       {
                         [
-                          "Compare GOE 506 and S3021",
+                          "Explain current analysis",
                           "Design a 3 kg cargo aircraft",
                           "Compare high-lift airfoils",
                           "Explain static margin",
@@ -292,11 +302,26 @@ export function ChatPanel({
                   ) : (
                     <>
                       <div className="aero-markdown">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {msg.content}
-                        </ReactMarkdown>
+                        <strong className="caption">
+                          {msg.error ? "Service status" : "AI interpretation"}
+                        </strong>
+                        <Answer text={msg.content} />
                       </div>
 
+                      {msg.error && (
+                        <button
+                          className="action"
+                          disabled={isLoading}
+                          onClick={() => {
+                            const previous =
+                              messages[messages.indexOf(msg) - 1];
+                            if (previous?.role === "user")
+                              setInput(previous.content);
+                          }}
+                        >
+                          Edit request
+                        </button>
+                      )}
                       {!msg.error && <CopyAnswer text={msg.content} />}
                       {!msg.error && msg.providerUsed && msg.latencyMs && (
                         <footer className="telemetry-num mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-hairline pt-1.5 text-[10px] text-muted">

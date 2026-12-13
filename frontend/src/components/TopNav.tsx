@@ -5,6 +5,9 @@ import { BookPlus, FileUp, RefreshCw } from "lucide-react";
 import type { HealthResponse } from "@/lib/types";
 
 interface TopNavProps {
+  onCommands: () => void;
+  collapsed: boolean;
+  onToggle: () => void;
   health: HealthResponse | null;
   healthError: string | null;
   onRefreshHealth: () => void;
@@ -13,6 +16,9 @@ interface TopNavProps {
 }
 
 export function TopNav({
+  onCommands,
+  collapsed,
+  onToggle,
   health,
   healthError,
   onRefreshHealth,
@@ -67,6 +73,20 @@ export function TopNav({
       >
         <BookPlus size={16} />
         <span>Add reference</span>
+      </button>
+      <button
+        className="action"
+        onClick={onCommands}
+        aria-label="Workspace commands"
+      >
+        ⌘K
+      </button>
+      <button
+        className="action panel-toggle"
+        aria-pressed={!collapsed}
+        onClick={onToggle}
+      >
+        {collapsed ? "Open" : "Hide"} Copilot
       </button>
     </header>
   );

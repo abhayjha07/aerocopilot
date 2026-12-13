@@ -1,126 +1,207 @@
 "use client";
-
-import { memo, useEffect, useRef } from "react";
-import type { Config, Data, Layout } from "plotly.js";
-
-interface PlotlyChartProps {
+import { memo, useEffect, useRef, useState } from "react";
+import type { Config, Data, Layout, PlotlyHTMLElement } from "plotly.js";
+import { Download, Maximize, RotateCcw } from "lucide-react";
+type Lib = typeof import("plotly.js") & {
+  Fx: {
+    hover: (
+      el: HTMLElement,
+      points: { curveNumber: number; pointNumber: number }[],
+    ) => void;
+    unhover: (el: HTMLElement) => void;
+  };
+};
+type Props = {
   data: Data[];
   layout: Partial<Layout>;
   config?: Partial<Config>;
   className?: string;
-}
-
+  linked?: boolean;
+};
+const axes = {
+  showspikes: true,
+  spikemode: "across" as const,
+  spikethickness: 1,
+  spikecolor: "#74e3ff",
+  spikedash: "dot" as const,
+};
 function Plot({
   data,
   layout,
   config,
   className = "w-full h-72",
-}: PlotlyChartProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
+  linked,
+}: Props) {
+  const ref = useRef<HTMLDivElement>(null),
+    lib = useRef<Lib | null>(null);
+  const [wide, setWide] = useState(false),
+    [error, setError] = useState(false);
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    let isDisposed = false;
-    let resizeObserver: ResizeObserver | null = null;
-    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
-    let plotlyModule: typeof import("plotly.js") | null = null;
-
-    const triggerPlotResize = () => {
-      if (resizeTimer) clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        if (containerRef.current && !isDisposed && plotlyModule) {
-          try {
-            plotlyModule.Plots.resize(containerRef.current);
-          } catch {
-            // Ignore resize errors on teardown
-          }
-        }
-      }, 60);
+    const el = ref.current!;
+    let dead = false,
+      observer: ResizeObserver | undefined,
+      frame = 0;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setWide(false);
     };
-
-    const renderPlot = async () => {
-      const imported = await import("plotly.js-dist-min");
-      const Plotly =
-        (imported as unknown as { default?: typeof import("plotly.js") })
-          .default ?? (imported as unknown as typeof import("plotly.js"));
-      if (isDisposed || !containerRef.current) return;
-      plotlyModule = Plotly;
-
-      const mergedLayout: Partial<Layout> = {
-        paper_bgcolor: "#101720",
-        plot_bgcolor: "#101720",
-        font: {
-          color: "#b0bfd0",
-          family: "var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace",
-          size: 11,
-        },
-        margin: { l: 50, r: 18, t: 30, b: 42 },
-        hoverlabel: {
-          bgcolor: "#17212e",
-          bordercolor: "#4c6176",
-          font: {
-            color: "#f2f7fc",
-            family: "var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace",
-            size: 11,
+    const sync = (e: Event) => {
+      const { source, curve, index } = (e as CustomEvent).detail;
+      if (source === el || !lib.current) return;
+      if (index === undefined) lib.current.Fx.unhover(el);
+      else
+        lib.current.Fx.hover(el, [{ curveNumber: curve, pointNumber: index }]);
+    };
+    async function render() {
+      const imp = await import("plotly.js-dist-min");
+      const P = (imp.default ?? imp) as unknown as Lib;
+      if (dead) return;
+      lib.current = P;
+      const fig = (await P.react(
+        el,
+        data,
+        {
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "#091624",
+          font: { family: "monospace", size: 11, color: "#a7bfd6" },
+          margin: { l: 52, r: 18, t: 38, b: 44 },
+          hoverlabel: {
+            bgcolor: "#10283d",
+            font: { color: "#edfbff" },
+            namelength: -1,
           },
+          legend: {
+            orientation: "h",
+            yanchor: "bottom",
+            y: 1.02,
+            font: { size: 10 },
+          },
+          ...layout,
+          ...(!layout.scene
+            ? {
+                xaxis: { ...axes, ...layout.xaxis },
+                yaxis: { ...axes, ...layout.yaxis },
+              }
+            : {}),
         },
-        legend: {
-          orientation: "h",
-          yanchor: "bottom",
-          y: 1.02,
-          xanchor: "left",
-          x: 0,
-          bgcolor: "rgba(0,0,0,0)",
-          font: { color: "#b0bfd0", size: 10 },
+        {
+          responsive: true,
+          displaylogo: false,
+          modeBarButtonsToRemove: ["lasso2d", "select2d"],
+          ...config,
         },
-        ...layout,
-      };
-
-      const mergedConfig: Partial<Config> = {
-        responsive: true,
-        displaylogo: false,
-        modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"],
-        ...config,
-      };
-
-      await Plotly.react(containerRef.current, data, mergedLayout, mergedConfig);
-
-      resizeObserver = new ResizeObserver(triggerPlotResize);
-      resizeObserver.observe(containerRef.current);
-      window.addEventListener("resize", triggerPlotResize);
-    };
-
-    void renderPlot();
-
-    return () => {
-      isDisposed = true;
-      if (resizeTimer) clearTimeout(resizeTimer);
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", triggerPlotResize);
-      if (el && plotlyModule) {
-        try {
-          (
-            plotlyModule as unknown as { purge: (node: HTMLElement) => void }
-          ).purge(el);
-        } catch {
-          // Ignore cleanup errors on fast unmount
-        }
+      )) as PlotlyHTMLElement;
+      if (dead) return;
+      if (linked) {
+        const fire = (curve?: number, index?: number) =>
+          window.dispatchEvent(
+            new CustomEvent("polar-point", {
+              detail: { source: el, curve, index },
+            }),
+          );
+        fig.on("plotly_hover", (e) => {
+          const p = e.points[0];
+          if (p && e.event) fire(p.curveNumber, p.pointNumber);
+        });
+        fig.on("plotly_unhover", (e) => {
+          if (e?.event) fire();
+        });
+        window.addEventListener("polar-point", sync);
       }
+      observer = new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          if (!dead && el.clientWidth) void P.Plots.resize(el);
+        });
+      });
+      observer.observe(el);
+    }
+    setError(false);
+    void render().catch(() => {
+      if (!dead) setError(true);
+    });
+    window.addEventListener("keydown", close);
+    return () => {
+      dead = true;
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("polar-point", sync);
+      lib.current?.purge(el);
+      lib.current = null;
     };
-  }, [data, layout, config]);
-
-  return <div ref={containerRef} className={className} />;
+  }, [data, layout, config, linked]);
+  return (
+    <div className={"chart-shell " + (wide ? "enlarged" : "")}>
+      <div className="chart-tools rail">
+        <button
+          title="Download plotted data (JSON)"
+          onClick={() => {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(
+              new Blob([JSON.stringify({ traces: data, axes: layout })], {
+                type: "application/json",
+              }),
+            );
+            a.download = "analysis.json";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          }}
+        >
+          JSON
+        </button>
+        <button
+          title="Download chart PNG"
+          onClick={() => {
+            if (ref.current)
+              void lib.current?.downloadImage(ref.current, {
+                format: "png",
+                filename: "aerocopilot",
+                scale: 2,
+              });
+          }}
+        >
+          <Download size={14} />
+        </button>
+        <button
+          title="Reset chart"
+          onClick={() => {
+            if (ref.current)
+              void lib.current?.relayout(
+                ref.current,
+                layout.scene
+                  ? ({ "scene.camera": layout.scene.camera } as Partial<Layout>)
+                  : ({
+                      "xaxis.autorange": true,
+                      "yaxis.autorange": true,
+                    } as Partial<Layout>),
+              );
+          }}
+        >
+          <RotateCcw size={14} />
+        </button>
+        <button
+          title="Fullscreen chart"
+          aria-pressed={wide}
+          onClick={() => setWide(!wide)}
+        >
+          <Maximize size={14} />
+        </button>
+      </div>
+      {error && (
+        <div role="alert">
+          Chart unavailable. Download the data to inspect this result.
+        </div>
+      )}
+      <div ref={ref} className={className} />
+    </div>
+  );
 }
-
-// Parent forms recreate their small, JSON-only layout settings on each keystroke.
-// Compare those settings by value and keep the large trace arrays by reference.
 export const PlotlyChart = memo(
   Plot,
-  (prev, next) =>
-    prev.data === next.data &&
-    prev.className === next.className &&
-    JSON.stringify(prev.layout) === JSON.stringify(next.layout) &&
-    JSON.stringify(prev.config) === JSON.stringify(next.config),
+  (a, b) =>
+    a.data === b.data &&
+    a.linked === b.linked &&
+    a.className === b.className &&
+    JSON.stringify(a.layout) === JSON.stringify(b.layout) &&
+    JSON.stringify(a.config) === JSON.stringify(b.config),
 );

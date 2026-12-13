@@ -82,6 +82,8 @@ export default function AeroCopilotWorkbench() {
   const [isSolving, setIsSolving] = useState(false);
   const [solverError, setSolverError] = useState<string | null>(null);
 
+  const [collapsed, setCollapsed] = useState(false);
+  const palette = useRef<HTMLDialogElement>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [ingestOpen, setIngestOpen] = useState(false);
@@ -90,6 +92,32 @@ export default function AeroCopilotWorkbench() {
   const [chatWidthPct, setChatWidthPct] = useState<number>(DEFAULT_CHAT_PCT);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
 
+  useEffect(() => {
+    try {
+      const width = Number(localStorage.getItem("aero-width"));
+      if (width >= 20 && width <= 48) setChatWidthPct(width);
+      setCollapsed(localStorage.getItem("aero-closed") === "true");
+    } catch {}
+    const key = (e: globalThis.KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        palette.current?.showModal();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  function togglePanel() {
+    try {
+      localStorage.setItem("aero-closed", String(!collapsed));
+    } catch {}
+    setCollapsed(!collapsed);
+  }
+  function rememberWidth(value: number) {
+    try {
+      localStorage.setItem("aero-width", String(value));
+    } catch {}
+  }
   const mainRef = useRef<HTMLElement | null>(null);
   const rightPaneRef = useRef<HTMLDivElement | null>(null);
   const reDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -111,7 +139,14 @@ export default function AeroCopilotWorkbench() {
     }
   }, []);
 
+  const generation = useRef(0);
+  const invalidate = useCallback(() => {
+    if (reDebounceRef.current) clearTimeout(reDebounceRef.current);
+    setIsSolving(false);
+    return ++generation.current;
+  }, []);
   const loadInitialComparison = useCallback(async () => {
+    const request = invalidate();
     setIsSolving(true);
     setSolverError(null);
     try {
@@ -121,22 +156,31 @@ export default function AeroCopilotWorkbench() {
         fetchAirfoilPolar("goe506", 250000),
         fetchAirfoilPolar("s3021", 250000),
       ]);
+      if (request !== generation.current) return;
       setActiveAirfoils([goeDetail, s3021Detail]);
       setActivePolars([goePolar, s3021Polar]);
     } catch (err) {
+      if (request !== generation.current) return;
       setSolverError(
         err instanceof Error && err.message !== "Failed to fetch"
           ? err.message
           : "Could not load airfoils. Check the API connection and refresh the database status above.",
       );
     } finally {
-      setIsSolving(false);
+      if (request === generation.current) setIsSolving(false);
     }
-  }, []);
+  }, [invalidate]);
 
   useEffect(() => {
-    void refreshBackendMetadata();
-    void loadInitialComparison();
+    const timer = setTimeout(() => {
+      void refreshBackendMetadata();
+      void loadInitialComparison();
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      generation.current++;
+      if (reDebounceRef.current) clearTimeout(reDebounceRef.current);
+    };
   }, [refreshBackendMetadata, loadInitialComparison]);
 
   // Debounced ResizeObserver on the right canvas pane to keep Plotly 2D/3D plots in sync
@@ -175,6 +219,7 @@ export default function AeroCopilotWorkbench() {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+    rememberWidth(chatWidthPct);
     setIsDraggingSplit(false);
   };
 
@@ -201,6 +246,7 @@ export default function AeroCopilotWorkbench() {
   const handleSelectAirfoil = async (name: string, replaceAll: boolean) => {
     const clean = name.trim();
     if (!clean) return;
+    const request = invalidate();
     setIsSolving(true);
     setSolverError(null);
     try {
@@ -208,6 +254,7 @@ export default function AeroCopilotWorkbench() {
         fetchAirfoilDetail(clean),
         fetchAirfoilPolar(clean, reynolds),
       ]);
+      if (request !== generation.current) return;
       if (replaceAll) {
         setActiveAirfoils([detail]);
         setActivePolars([polar]);
@@ -226,44 +273,54 @@ export default function AeroCopilotWorkbench() {
       // Refresh metadata in case a dynamic NACA code was newly persisted
       void refreshBackendMetadata();
     } catch (err) {
+      if (request !== generation.current) return;
       setSolverError(
         err instanceof Error ? err.message : `Failed to solve '${clean}'.`,
       );
     } finally {
-      setIsSolving(false);
+      if (request === generation.current) setIsSolving(false);
     }
   };
 
   const handleRemoveAirfoil = (name: string) => {
+    if (isSolving) return;
+    invalidate();
     setActiveAirfoils((prev) => prev.filter((a) => a.name !== name));
     setActivePolars((prev) => prev.filter((p) => p.airfoil_name !== name));
   };
 
   const handleClearActive = () => {
+    invalidate();
+    setSolverError(null);
     setActiveAirfoils([]);
     setActivePolars([]);
   };
 
   const handleReynoldsChange = (nextRe: number) => {
+    const request = invalidate();
     setReynolds(nextRe);
-    if (reDebounceRef.current) clearTimeout(reDebounceRef.current);
+    setActivePolars([]);
+    if (!activeAirfoils.length) return;
+    setIsSolving(true);
     reDebounceRef.current = setTimeout(async () => {
       if (activeAirfoils.length === 0) return;
-      setIsSolving(true);
+
       setSolverError(null);
       try {
         const updatedPolars = await Promise.all(
           activeAirfoils.map((af) => fetchAirfoilPolar(af.name, nextRe)),
         );
+        if (request !== generation.current) return;
         setActivePolars(updatedPolars);
       } catch (err) {
+        if (request !== generation.current) return;
         setSolverError(
           err instanceof Error
             ? err.message
             : "Failed to recompute polars at updated Reynolds number.",
         );
       } finally {
-        setIsSolving(false);
+        if (request === generation.current) setIsSolving(false);
       }
     }, 180);
   };
@@ -289,6 +346,7 @@ export default function AeroCopilotWorkbench() {
   const handleSynthesize3D = async (params: Synthesize3DInput) => {
     setSolverError(null);
     const result = await synthesize3DAircraft(params);
+    setTradeStudyData(null);
     setAircraft3dData(result);
     void refreshBackendMetadata();
   };
@@ -319,6 +377,7 @@ export default function AeroCopilotWorkbench() {
   };
 
   const handleSendMessage = async (text: string) => {
+    const selectionAtSend = generation.current;
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: "user",
@@ -345,12 +404,20 @@ export default function AeroCopilotWorkbench() {
       setMessages((prev) => [...prev, assistantMsg]);
 
       const vp = resp.visual_payload;
-      if (vp.airfoils && vp.airfoils.length > 0) {
-        setActiveAirfoils(vp.airfoils);
-      }
-      if (vp.polars && vp.polars.length > 0) {
-        setActivePolars(vp.polars);
-        setReynolds(Math.round(vp.polars[0].reynolds));
+      if (
+        generation.current === selectionAtSend &&
+        (vp.airfoils?.length || vp.polars?.length)
+      ) {
+        invalidate();
+        setSolverError(null);
+        if (!vp.polars?.length) setActivePolars([]);
+        if (vp.airfoils && vp.airfoils.length > 0) {
+          setActiveAirfoils(vp.airfoils);
+        }
+        if (vp.polars && vp.polars.length > 0) {
+          setActivePolars(vp.polars);
+          setReynolds(Math.round(vp.polars[0].reynolds));
+        }
       }
       if (vp.sizing) {
         setSizingData(vp.sizing);
@@ -360,6 +427,7 @@ export default function AeroCopilotWorkbench() {
         setAircraft3dData(vp.trade_study.config_b);
         setActiveTab("studio3d");
       } else if (vp.aircraft_3d) {
+        setTradeStudyData(null);
         setAircraft3dData(vp.aircraft_3d);
         setActiveTab("studio3d");
       }
@@ -385,7 +453,47 @@ export default function AeroCopilotWorkbench() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-primary">
+      <dialog ref={palette} className="commands">
+        <h2>Workspace commands</h2>
+        {(["geometry", "polars", "sizing", "studio3d"] as const).map((t, i) => (
+          <button
+            key={t}
+            onClick={() => {
+              setActiveTab(t);
+              setChatOpen(false);
+              palette.current?.close();
+            }}
+          >
+            {
+              [
+                "Section analysis",
+                "Aerodynamic polars",
+                "Wing sizing",
+                "Aircraft studio",
+              ][i]
+            }
+          </button>
+        ))}
+        <button
+          onClick={() => {
+            setCollapsed(false);
+            setChatWidthPct(DEFAULT_CHAT_PCT);
+            try {
+              ["aero-width", "aero-closed", "aero-intro"].forEach((k) =>
+                localStorage.removeItem(k),
+              );
+            } catch {}
+            palette.current?.close();
+          }}
+        >
+          Reset layout and restore welcome on reload
+        </button>
+        <button onClick={() => palette.current?.close()}>Close</button>
+      </dialog>
       <TopNav
+        onCommands={() => palette.current?.showModal()}
+        collapsed={collapsed}
+        onToggle={togglePanel}
         health={health}
         healthError={healthError}
         onRefreshHealth={() => {
@@ -407,6 +515,7 @@ export default function AeroCopilotWorkbench() {
         </button>
       </nav>
       <main
+        data-collapsed={collapsed}
         data-chat={chatOpen}
         ref={mainRef}
         style={
@@ -420,6 +529,22 @@ export default function AeroCopilotWorkbench() {
       >
         <div className="assistant-pane order-2 h-full min-h-[200px] w-full min-w-0 shrink-0 lg:order-none lg:h-full lg:w-[var(--chat-pane-width)] lg:min-w-[320px] lg:max-w-[48%]">
           <ChatPanel
+            context={
+              activeTab === "studio3d" && tradeStudyData
+                ? "Explain the trade-offs in this study: " +
+                  tradeStudyData.trade_summary
+                : activeTab === "studio3d" && aircraft3dData
+                  ? "Explain these conceptual aircraft inputs: " +
+                    JSON.stringify(aircraft3dData.inputs)
+                  : activeTab === "sizing" && sizingData
+                    ? "Explain this wing sizing: " + JSON.stringify(sizingData)
+                    : "Explain the " +
+                      (activeTab === "polars" ? "drag polars" : "geometry") +
+                      " of " +
+                      activeAirfoils.map((a) => a.name).join(" and ") +
+                      " at Re " +
+                      reynolds
+            }
             profile={activeAirfoils[0]}
             messages={messages}
             isLoading={chatLoading}
@@ -443,7 +568,10 @@ export default function AeroCopilotWorkbench() {
           onPointerMove={handleSplitterPointerMove}
           onPointerUp={handleSplitterPointerUp}
           onPointerCancel={handleSplitterPointerUp}
-          onDoubleClick={() => setChatWidthPct(DEFAULT_CHAT_PCT)}
+          onDoubleClick={() => {
+            rememberWidth(DEFAULT_CHAT_PCT);
+            setChatWidthPct(DEFAULT_CHAT_PCT);
+          }}
           onKeyDown={handleSplitterKeyDown}
           className={`group relative hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-hairline bg-canvas transition-colors lg:flex ${
             isDraggingSplit

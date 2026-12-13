@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Tunnel } from "./Tunnel";
+import { useEffect, useMemo, useState } from "react";
 import type { Data } from "plotly.js";
 import {
   Box,
@@ -11,6 +12,7 @@ import {
   Plus,
   Ruler,
   Search,
+  Star,
   Trash2,
 } from "lucide-react";
 import { PlotlyChart } from "./PlotlyChart";
@@ -119,9 +121,54 @@ export function AeroCanvas({
   const [cruiseMs, setCruiseMs] = useState("14");
   const [sizingSubmitting, setSizingSubmitting] = useState(false);
 
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [sizingDirty, setSizingDirty] = useState(false);
+  useEffect(() => setSizingDirty(false), [sizingData]);
+  useEffect(() => {
+    function read(key: string): string[] {
+      try {
+        const arr = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(arr)
+          ? arr.filter((n) => typeof n === "string")
+          : [];
+      } catch {
+        return [];
+      }
+    }
+    setFavorites(read("aero-stars"));
+    setRecent(read("aero-recent"));
+  }, []);
+  useEffect(() => {
+    if (!activeAirfoils.length) return;
+    setRecent((old) =>
+      [...new Set([...activeAirfoils.map((a) => a.name), ...old])].slice(0, 8),
+    );
+  }, [activeAirfoils]);
+  useEffect(() => {
+    if (recent.length)
+      try {
+        localStorage.setItem("aero-recent", JSON.stringify(recent));
+      } catch {}
+  }, [recent]);
+  function star(name: string) {
+    const next = favorites.includes(name)
+      ? favorites.filter((v) => v !== name)
+      : [...favorites, name];
+    setFavorites(next);
+    try {
+      localStorage.setItem("aero-stars", JSON.stringify(next));
+    } catch {}
+  }
   const filteredCatalog = useMemo(() => {
     const q = filterText.trim().toLowerCase();
-    if (!q) return airfoilsCatalog.slice(0, 250);
+    if (!q) {
+      const names = [...new Set([...favorites, ...recent])];
+      return [
+        ...names.flatMap((n) => airfoilsCatalog.filter((a) => a.name === n)),
+        ...airfoilsCatalog.filter((a) => !names.includes(a.name)),
+      ].slice(0, 250);
+    }
     return airfoilsCatalog
       .filter(
         (a) =>
@@ -129,34 +176,27 @@ export function AeroCanvas({
           a.category_tags.some((t) => t.toLowerCase().includes(q)),
       )
       .slice(0, 250);
-  }, [airfoilsCatalog, filterText]);
+  }, [airfoilsCatalog, filterText, favorites, recent]);
 
-  const geometryTraces: Data[] = useMemo(
-    () =>
-      activeAirfoils.map((af, idx) => ({
-        x: af.coordinates.map((pt) => pt[0]),
-        y: af.coordinates.map((pt) => pt[1]),
-        type: "scatter",
-        mode: "lines",
-        name: af.name.toUpperCase(),
-        fill: "toself",
-        fillcolor: TRACE_COLORS[idx % TRACE_COLORS.length] + "18",
-        line: {
-          color: TRACE_COLORS[idx % TRACE_COLORS.length],
-          width: 2.2,
-        },
-      })),
-    [activeAirfoils],
-  );
-
+  const [intro, setIntro] = useState(false);
+  useEffect(() => {
+    try {
+      setIntro(localStorage.getItem("aero-intro") !== "skip");
+    } catch {
+      setIntro(true);
+    }
+  }, []);
   const clAlphaTraces: Data[] = useMemo(
     () =>
       activePolars.map((p, idx) => ({
+        customdata: p.alpha,
         x: p.alpha,
         y: p.cl,
         type: "scatter",
         mode: "lines+markers",
         marker: { size: 4 },
+        hovertemplate:
+          "α %{customdata}°<br>Cl %{y:.5g}<extra>%{fullData.name}</extra>",
         name: `${p.airfoil_name.toUpperCase()} (Re ${(p.reynolds / 1000).toFixed(0)}k)`,
         line: { color: TRACE_COLORS[idx % TRACE_COLORS.length], width: 2.2 },
       })),
@@ -166,11 +206,14 @@ export function AeroCanvas({
   const ldAlphaTraces: Data[] = useMemo(
     () =>
       activePolars.map((p, idx) => ({
+        customdata: p.alpha,
         x: p.alpha,
         y: p.cl_cd,
         type: "scatter",
         mode: "lines+markers",
         marker: { size: 4 },
+        hovertemplate:
+          "α %{customdata}°<br>L/D %{y:.5g}<extra>%{fullData.name}</extra>",
         name: `${p.airfoil_name.toUpperCase()} (Re ${(p.reynolds / 1000).toFixed(0)}k)`,
         line: { color: TRACE_COLORS[idx % TRACE_COLORS.length], width: 2.2 },
       })),
@@ -180,11 +223,14 @@ export function AeroCanvas({
   const dragPolarTraces: Data[] = useMemo(
     () =>
       activePolars.map((p, idx) => ({
+        customdata: p.alpha,
         x: p.cd,
         y: p.cl,
         type: "scatter",
         mode: "lines+markers",
         marker: { size: 4 },
+        hovertemplate:
+          "α %{customdata}°<br>Cd %{x:.5g} · Cl %{y:.5g}<extra>%{fullData.name}</extra>",
         name: `${p.airfoil_name.toUpperCase()} (Re ${(p.reynolds / 1000).toFixed(0)}k)`,
         line: { color: TRACE_COLORS[idx % TRACE_COLORS.length], width: 2.2 },
       })),
@@ -267,28 +313,59 @@ export function AeroCanvas({
           }
         }}
       >
-        <div className="heading">
-          <h2>
-            {
+        {activeTab === "geometry" && intro ? (
+          <div className="opening">
+            <div>
+              <small>SECTION ANALYSIS / NEURALFOIL</small>
+              <h2>
+                Explore <em>aerodynamics.</em>
+              </h2>
+              <p>
+                Inspect airfoils, compare lift and drag, or solve a 3D aircraft
+                mission.
+              </p>
+            </div>
+            <div>
+              <button className="action" onClick={() => onTabChange("polars")}>
+                Compare polars ↗
+              </button>
+              <button
+                className="skip"
+                onClick={() => {
+                  setIntro(false);
+                  try {
+                    localStorage.setItem("aero-intro", "skip");
+                  } catch {}
+                }}
+              >
+                Skip welcome
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="heading">
+            <h2>
               {
-                geometry: "Airfoil comparison",
-                polars: "Aerodynamic polars",
-                sizing: "Wing sizing",
-                studio3d: "3D aircraft studio",
-              }[activeTab]
-            }
-          </h2>
-          <span>
-            {
+                {
+                  geometry: "Airfoil comparison",
+                  polars: "Aerodynamic polars",
+                  sizing: "Wing sizing",
+                  studio3d: "3D aircraft studio",
+                }[activeTab]
+              }
+            </h2>
+            <span>
               {
-                geometry: "NeuralFoil",
-                polars: "NeuralFoil",
-                sizing: "Flight mechanics",
-                studio3d: "AeroSandbox · VLM",
-              }[activeTab]
-            }
-          </span>
-        </div>
+                {
+                  geometry: "NeuralFoil",
+                  polars: "NeuralFoil",
+                  sizing: "Flight mechanics",
+                  studio3d: "AeroSandbox · VLM",
+                }[activeTab]
+              }
+            </span>
+          </div>
+        )}
         {(activeTab === "geometry" || activeTab === "polars") && (
           <>
             <form
@@ -351,8 +428,20 @@ export function AeroCanvas({
                     />
                     <span>{af.name.toUpperCase()}</span>
                     <button
+                      title="Prioritize in airfoil search"
+                      aria-label={"Favorite " + af.name}
+                      aria-pressed={favorites.includes(af.name)}
+                      onClick={() => star(af.name)}
+                    >
+                      <Star
+                        size={13}
+                        fill={favorites.includes(af.name) ? "#ffbb58" : "none"}
+                      />
+                    </button>
+                    <button
                       type="button"
                       onClick={() => onRemoveAirfoil(af.name)}
+                      disabled={isSolving}
                       aria-label={`Remove ${af.name}`}
                       className="ml-0.5 text-muted transition hover:text-[#EF4444]"
                     >
@@ -416,39 +505,15 @@ export function AeroCanvas({
           hidden={activeTab !== "geometry"}
         >
           <div className="space-y-4">
-            <div className="profile-chart">
-              <div className="chart-title">
-                <h3>Section geometry</h3>
-                <span>Normalized chord · 1:1</span>
+            {activeTab === "geometry" && activeAirfoils.length > 0 ? (
+              <Tunnel profiles={activeAirfoils} colors={TRACE_COLORS} />
+            ) : (
+              <div className={"empty " + (isSolving ? "pending" : "")}>
+                {isSolving
+                  ? "Loading section coordinates…"
+                  : "Search for an airfoil or enter a NACA code to begin."}
               </div>
-              {activeTab === "geometry" && geometryTraces.length > 0 ? (
-                <PlotlyChart
-                  data={geometryTraces}
-                  className="profile-plot w-full"
-                  layout={{
-                    xaxis: {
-                      title: { text: "x / c" },
-                      gridcolor: "#22303e",
-                      zerolinecolor: "#2c3a4a",
-                      range: [-0.04, 1.04],
-                    },
-                    yaxis: {
-                      title: { text: "y / c" },
-                      gridcolor: "#22303e",
-                      zerolinecolor: "#2c3a4a",
-                      scaleanchor: "x",
-
-                      scaleratio: 1,
-                    },
-                  }}
-                />
-              ) : (
-                <div className="flex h-56 items-center justify-center text-xs text-muted">
-                  Select an airfoil above or run a chat query to inspect
-                  normalized coordinates.
-                </div>
-              )}
-            </div>
+            )}
 
             <div className="profile-cards grid gap-3 md:grid-cols-2">
               {activeAirfoils.map((af, idx) => (
@@ -576,6 +641,7 @@ export function AeroCanvas({
                       Lift Curve (C<sub>l</sub> vs α)
                     </h3>
                     <PlotlyChart
+                      linked
                       data={clAlphaTraces}
                       className="h-64 w-full"
                       layout={{
@@ -598,6 +664,7 @@ export function AeroCanvas({
                       Aerodynamic Efficiency (C<sub>l</sub>/C<sub>d</sub> vs α)
                     </h3>
                     <PlotlyChart
+                      linked
                       data={ldAlphaTraces}
                       className="h-64 w-full"
                       layout={{
@@ -621,6 +688,7 @@ export function AeroCanvas({
                     Drag Polar (C<sub>l</sub> vs C<sub>d</sub>)
                   </h3>
                   <PlotlyChart
+                    linked
                     data={dragPolarTraces}
                     className="h-64 w-full"
                     layout={{
@@ -765,6 +833,11 @@ export function AeroCanvas({
           hidden={activeTab !== "sizing"}
         >
           <div className="space-y-4">
+            {sizingData && sizingDirty && (
+              <div role="status">
+                Last calculated values · recalculate after editing inputs.
+              </div>
+            )}
             {sizingData ? (
               <>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -934,6 +1007,7 @@ export function AeroCanvas({
 
             {/* Direct Deterministic Sizing Calculator */}
             <form
+              onChange={() => setSizingDirty(true)}
               onSubmit={handleManualSizing}
               className="rounded-md border border-hairline bg-panel p-4"
             >

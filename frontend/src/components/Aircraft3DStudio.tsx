@@ -18,6 +18,8 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
+import { Orbit } from "./Orbit";
+import { Planform } from "./Planform";
 import { PlotlyChart } from "./PlotlyChart";
 import { GuardrailsDiagnosticPanel } from "./GuardrailsPanel";
 import { TradeStudyPanel, type VariantBFormState } from "./TradeStudyPanel";
@@ -88,7 +90,9 @@ interface Aircraft3DStudioProps {
   onSynthesize: (params: Synthesize3DInput) => Promise<void>;
   onRunTradeStudy?: (payload: TradeStudyRequest) => Promise<TradeStudyResponse>;
   onExportXflr5: (params: Synthesize3DInput) => Promise<void>;
-  onExportReport: (payload: Synthesize3DInput | Aircraft3DData) => Promise<void>;
+  onExportReport: (
+    payload: Synthesize3DInput | Aircraft3DData,
+  ) => Promise<void>;
   onInspectAirfoil?: (airfoilName: string) => void;
 }
 
@@ -204,7 +208,7 @@ function inputsToVariantBState(
   inputs: Aircraft3DData["inputs"],
   missionType: string,
   label = "Variant B",
-  airfoilOverride = "auto"
+  airfoilOverride = "auto",
 ): VariantBFormState {
   return {
     label,
@@ -254,6 +258,76 @@ export function Aircraft3DStudio({
   const [airfoilOverride, setAirfoilOverride] = useState("auto");
   const [liveCgPctMac, setLiveCgPctMac] = useState<number>(29.5);
 
+  const [notice, setNotice] = useState("");
+  const fields = [
+    missionType,
+    mtowKg,
+    maxSpanCm,
+    cruiseMs,
+    stallMs,
+    taperRatio,
+    dihedralDeg,
+    altitudeM,
+    batteryCells,
+    batteryMah,
+    propEfficiency,
+    runwaySurface,
+    airfoilOverride,
+  ];
+  function saveBrief() {
+    try {
+      localStorage.setItem("aero-brief", JSON.stringify(fields));
+      setNotice("Draft saved on this device");
+    } catch {
+      setNotice("Local storage unavailable");
+    }
+  }
+  function restoreBrief() {
+    try {
+      const raw = JSON.parse(localStorage.getItem("aero-brief") || "null");
+      if (
+        !Array.isArray(raw) ||
+        raw.length !== fields.length ||
+        !raw.every((v) => typeof v === "string") ||
+        !Object.hasOwn(MISSION_PRESETS, raw[0]) ||
+        !Object.hasOwn(RUNWAY_SURFACE_META, raw[11])
+      )
+        throw Error();
+      const [
+        mission,
+        mass,
+        span,
+        cruise,
+        stall,
+        taper,
+        dihedral,
+        alt,
+        cells,
+        mah,
+        eff,
+        runway,
+        foil,
+      ] = raw;
+      setMissionType(mission);
+      setMtowKg(mass);
+      setMaxSpanCm(span);
+      setCruiseMs(cruise);
+      setStallMs(stall);
+      setTaperRatio(taper);
+      setDihedralDeg(dihedral);
+      setAltitudeM(alt);
+      setBatteryCells(cells);
+      setBatteryMah(mah);
+      setPropEfficiency(eff);
+      setRunwaySurface(runway as RunwaySurface);
+      setAirfoilOverride(foil);
+      setDirty(true);
+      setNotice("Loaded draft");
+    } catch {
+      setNotice("No saved draft available");
+    }
+  }
+  const [dirty, setDirty] = useState(false);
   const [briefExpanded, setBriefExpanded] = useState(true);
   const [solveSeq, setSolveSeq] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
@@ -292,6 +366,7 @@ export function Aircraft3DStudio({
   // Sync Mission Brief form inputs and collapse drawer to maximize 3D viewport when a solve arrives
   useEffect(() => {
     if (!data) return;
+    setDirty(false);
     setMissionType(data.mission_type);
     setMtowKg(String(data.inputs.mtow_kg));
     setMaxSpanCm(String(data.inputs.max_wingspan_cm));
@@ -300,29 +375,29 @@ export function Aircraft3DStudio({
     setTaperRatio(String(data.inputs.taper_ratio));
     setDihedralDeg(String(data.inputs.dihedral_deg));
     setAltitudeM(
-      String(data.inputs.altitude_m ?? data.flight_envelope?.altitude_m ?? 0)
+      String(data.inputs.altitude_m ?? data.flight_envelope?.altitude_m ?? 0),
     );
     setBatteryCells(
       String(
-        data.inputs.battery_cells ?? data.flight_envelope?.battery_cells ?? 4
-      )
+        data.inputs.battery_cells ?? data.flight_envelope?.battery_cells ?? 4,
+      ),
     );
     setBatteryMah(
       String(
-        data.inputs.battery_mah ?? data.flight_envelope?.battery_mah ?? 2200
-      )
+        data.inputs.battery_mah ?? data.flight_envelope?.battery_mah ?? 2200,
+      ),
     );
     setPropEfficiency(
       String(
         data.inputs.prop_efficiency ??
           data.flight_envelope?.prop_efficiency ??
-          0.65
-      )
+          0.65,
+      ),
     );
     setRunwaySurface(
       data.inputs.runway_surface ??
         data.flight_envelope?.runway_surface ??
-        "paved"
+        "paved",
     );
     setAirfoilOverride(data.inputs.airfoil_override ?? "auto");
     setLiveCgPctMac(data.sizing.cg_pct_mac ?? 29.5);
@@ -364,13 +439,21 @@ export function Aircraft3DStudio({
         tradeStudyData.config_b.mission_type,
         tradeStudyData.label_b,
         tradeStudyData.config_b.inputs.airfoil_override ??
-          tradeStudyData.config_b.airfoil_selected
-      )
+          tradeStudyData.config_b.airfoil_selected,
+      ),
     );
   }, [tradeStudyData]);
 
   const briefAirfoilOptions = useMemo(() => {
-    const quick = ["goe506", "e423", "s1223", "s3021", "naca2412", "naca4412", "naca0015"];
+    const quick = [
+      "goe506",
+      "e423",
+      "s1223",
+      "s3021",
+      "naca2412",
+      "naca4412",
+      "naca0015",
+    ];
     const seen = new Set<string>(quick);
     const merged = [...quick];
     for (const af of airfoilsCatalog.slice(0, 300)) {
@@ -433,8 +516,8 @@ export function Aircraft3DStudio({
       setErrorMsg("Altitude must be between 0 m and 10,000 m.");
       return null;
     }
-    if (propEff < 0.1 || propEff > 0.98) {
-      setErrorMsg("Prop efficiency must be between 0.10 and 0.98.");
+    if (propEff <= 0.2 || propEff > 0.95) {
+      setErrorMsg("Prop efficiency must be between 0.21 and 0.95.");
       return null;
     }
     return {
@@ -463,9 +546,11 @@ export function Aircraft3DStudio({
     setIsRunning(true);
     try {
       await onSynthesize(params);
+      setTradePanelOpen(false);
+      setActiveTradeResult(null);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "3D VLM synthesis failed."
+        err instanceof Error ? err.message : "3D VLM synthesis failed.",
       );
     } finally {
       setIsRunning(false);
@@ -482,7 +567,8 @@ export function Aircraft3DStudio({
       stall_speed_ms: data.inputs.stall_speed_ms,
       taper_ratio: data.inputs.taper_ratio,
       dihedral_deg: data.inputs.dihedral_deg,
-      altitude_m: data.inputs.altitude_m ?? data.flight_envelope?.altitude_m ?? 0,
+      altitude_m:
+        data.inputs.altitude_m ?? data.flight_envelope?.altitude_m ?? 0,
       battery_cells:
         data.inputs.battery_cells ?? data.flight_envelope?.battery_cells ?? 4,
       battery_mah:
@@ -495,15 +581,16 @@ export function Aircraft3DStudio({
         data.inputs.runway_surface ??
         data.flight_envelope?.runway_surface ??
         "paved",
-      airfoil_override:
-        data.inputs.airfoil_override ?? data.airfoil_selected,
+      airfoil_override: data.inputs.airfoil_override ?? data.airfoil_selected,
     };
     const nextSuggestedB =
       data.top_airfoil_candidates.find(
-        (c) => c.toLowerCase() !== data.airfoil_selected.toLowerCase()
+        (c) => c.toLowerCase() !== data.airfoil_selected.toLowerCase(),
       ) ?? "e423";
 
-    setPinnedBaselineLabel(`Baseline A (${data.airfoil_selected.toUpperCase()})`);
+    setPinnedBaselineLabel(
+      `Baseline A (${data.airfoil_selected.toUpperCase()})`,
+    );
     setPinnedBaselineInput(pinnedParams);
     setPinnedBaselineData(data);
     setVariantB(
@@ -511,8 +598,8 @@ export function Aircraft3DStudio({
         data.inputs,
         data.mission_type,
         "Variant B",
-        nextSuggestedB
-      )
+        nextSuggestedB,
+      ),
     );
     setActiveTradeResult(null);
     setTradeErrorMsg(null);
@@ -547,6 +634,12 @@ export function Aircraft3DStudio({
       !Number.isFinite(effB)
     ) {
       setTradeErrorMsg("All Variant B parameters must be valid numbers.");
+      return;
+    }
+    if (effB <= 0.2 || effB > 0.95) {
+      setTradeErrorMsg(
+        "Propeller efficiency must exceed 0.20 and be at most 0.95.",
+      );
       return;
     }
     if (cruiseB <= stallB) {
@@ -584,7 +677,7 @@ export function Aircraft3DStudio({
       setActiveTradeResult(res);
     } catch (err) {
       setTradeErrorMsg(
-        err instanceof Error ? err.message : "Trade study failed."
+        err instanceof Error ? err.message : "Trade study failed.",
       );
     } finally {
       setIsRunningTrade(false);
@@ -597,11 +690,18 @@ export function Aircraft3DStudio({
     if (!params) return;
     setIsExporting(true);
     try {
-      await onExportXflr5(params);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : "XFLR5 export failed."
+      await onExportXflr5(
+        data
+          ? {
+              ...data.inputs,
+              mission_type: data.mission_type,
+              airfoil_override: data.airfoil_selected,
+              cg_pct_mac: data.sizing.cg_pct_mac,
+            }
+          : params,
       );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "XFLR5 export failed.");
     } finally {
       setIsExporting(false);
     }
@@ -609,34 +709,13 @@ export function Aircraft3DStudio({
 
   const handleExportPdfClick = async () => {
     setErrorMsg(null);
-    const params = buildParams();
-    if (!params) return;
-    const matchesCurrentSolve =
-      data &&
-      data.mission_type === params.mission_type &&
-      data.inputs.mtow_kg === params.mtow_kg &&
-      data.inputs.max_wingspan_cm === params.max_wingspan_cm &&
-      data.inputs.cruise_speed_ms === params.cruise_speed_ms &&
-      data.inputs.stall_speed_ms === params.stall_speed_ms &&
-      data.inputs.taper_ratio === params.taper_ratio &&
-      data.inputs.dihedral_deg === (params.dihedral_deg ?? 3.0) &&
-      (data.inputs.altitude_m ?? 0) === (params.altitude_m ?? 0) &&
-      (data.inputs.battery_cells ?? 4) === (params.battery_cells ?? 4) &&
-      (data.inputs.battery_mah ?? 2200) === (params.battery_mah ?? 2200) &&
-      Math.abs(
-        (data.inputs.prop_efficiency ?? 0.65) - (params.prop_efficiency ?? 0.65)
-      ) < 1e-6 &&
-      (data.inputs.runway_surface ?? "paved") ===
-        (params.runway_surface ?? "paved") &&
-      (data.inputs.airfoil_override ?? null) ===
-        (params.airfoil_override ?? null);
-
+    if (!data || dirty) return;
     setIsExportingPdf(true);
     try {
-      await onExportReport(matchesCurrentSolve && data ? data : params);
+      await onExportReport(data);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "PDF report export failed."
+        err instanceof Error ? err.message : "PDF report export failed.",
       );
     } finally {
       setIsExportingPdf(false);
@@ -675,11 +754,12 @@ export function Aircraft3DStudio({
 
     if (liveStaticMarginPct < smThresholds.unstable_max_pct) {
       return {
-        badgeText: unstableBand?.label ?? `UNSTABLE (<${smThresholds.unstable_max_pct}%)`,
+        badgeText:
+          unstableBand?.label ??
+          `UNSTABLE (<${smThresholds.unstable_max_pct}%)`,
         tone: "red" as const,
         valueClass: "text-[#ef4444]",
-        badgeClass:
-          "border border-[#ef4444]/40 bg-[#ef4444]/15 text-[#ef4444]",
+        badgeClass: "border border-[#ef4444]/40 bg-[#ef4444]/15 text-[#ef4444]",
         isDanger: true,
       };
     }
@@ -690,8 +770,7 @@ export function Aircraft3DStudio({
           `SENSITIVE (${smThresholds.unstable_max_pct}-${smThresholds.sensitive_max_pct}%)`,
         tone: "amber" as const,
         valueClass: "text-[#f59e0b]",
-        badgeClass:
-          "border border-[#f59e0b]/40 bg-[#f59e0b]/15 text-[#f59e0b]",
+        badgeClass: "border border-[#f59e0b]/40 bg-[#f59e0b]/15 text-[#f59e0b]",
         isDanger: false,
       };
     }
@@ -702,18 +781,17 @@ export function Aircraft3DStudio({
           `NOMINAL (${smThresholds.sensitive_max_pct}-${smThresholds.nominal_max_pct}%)`,
         tone: "emerald" as const,
         valueClass: "text-[#10b981]",
-        badgeClass:
-          "border border-[#10b981]/40 bg-[#10b981]/15 text-[#10b981]",
+        badgeClass: "border border-[#10b981]/40 bg-[#10b981]/15 text-[#10b981]",
         isDanger: false,
       };
     }
     return {
       badgeText:
-        noseHeavyBand?.label ?? `NOSE-HEAVY (>${smThresholds.nominal_max_pct}%)`,
+        noseHeavyBand?.label ??
+        `NOSE-HEAVY (>${smThresholds.nominal_max_pct}%)`,
       tone: "amber" as const,
       valueClass: "text-[#f59e0b]",
-      badgeClass:
-        "border border-[#f59e0b]/40 bg-[#f59e0b]/15 text-[#f59e0b]",
+      badgeClass: "border border-[#f59e0b]/40 bg-[#f59e0b]/15 text-[#f59e0b]",
       isDanger: false,
     };
   }, [liveStaticMarginPct, smThresholds]);
@@ -740,7 +818,7 @@ export function Aircraft3DStudio({
 
     const parsedEff = parseFloat(propEfficiency);
     const eff =
-      Number.isFinite(parsedEff) && parsedEff > 0.1 && parsedEff <= 0.98
+      Number.isFinite(parsedEff) && parsedEff > 0.2 && parsedEff <= 0.95
         ? parsedEff
         : solvedEff;
 
@@ -792,7 +870,7 @@ export function Aircraft3DStudio({
       const frictionRoll = activeMu * Math.max(0.0, weightN - liftRoll);
       const aMean = Math.max(
         0.4,
-        (gravity * (thrustRoll - dragRoll - frictionRoll)) / weightN
+        (gravity * (thrustRoll - dragRoll - frictionRoll)) / weightN,
       );
       takeoffRollM = (vLof * vLof) / (2.0 * aMean);
     }
@@ -928,9 +1006,12 @@ export function Aircraft3DStudio({
 
   return (
     <div className="space-y-3.5">
-      {!data && <p className="text-sm leading-relaxed text-secondary">
-        Adjust the example mission or run it as shown to estimate stability, lift and range.
-      </p>}
+      {!data && (
+        <p className="text-sm leading-relaxed text-secondary">
+          Adjust the example mission or run it as shown to estimate stability,
+          lift and range.
+        </p>
+      )}
       {/* Collapsible Mission Brief Top Bar */}
       <section
         aria-labelledby={formHeadingId}
@@ -980,7 +1061,7 @@ export function Aircraft3DStudio({
           <div className="studio-actions flex min-w-0 flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={!data || isRunning || isRunningTrade}
+              disabled={!data || dirty || isRunning || isRunningTrade}
               onClick={handlePinBaselineA}
               title={
                 data
@@ -999,11 +1080,21 @@ export function Aircraft3DStudio({
 
             <button
               type="button"
-              disabled={isExportingPdf || isExporting || isRunning}
+              disabled={
+                dirty ||
+                !data ||
+                isExportingPdf ||
+                isExporting ||
+                isRunning ||
+                isRunningTrade
+              }
               onClick={() => void handleExportPdfClick()}
               className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#4c6176] hover:bg-[#202e3d] disabled:opacity-50"
             >
-              <FileText className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+              <FileText
+                className="h-3.5 w-3.5 text-secondary"
+                aria-hidden="true"
+              />
               <span>
                 {isExportingPdf ? "Generating PDF..." : "Report (.pdf)"}
               </span>
@@ -1011,7 +1102,14 @@ export function Aircraft3DStudio({
 
             <button
               type="button"
-              disabled={isExporting || isExportingPdf || isRunning}
+              disabled={
+                dirty ||
+                !data ||
+                isExporting ||
+                isExportingPdf ||
+                isRunning ||
+                isRunningTrade
+              }
               onClick={() => void handleExportClick()}
               className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#4c6176] hover:bg-[#202e3d] disabled:opacity-50"
             >
@@ -1019,331 +1117,445 @@ export function Aircraft3DStudio({
                 className="h-3.5 w-3.5 text-secondary"
                 aria-hidden="true"
               />
-              <span>
-                {isExporting
-                  ? "Packaging ZIP..."
-                  : "XFLR5 (.zip)"}
-              </span>
+              <span>{isExporting ? "Packaging ZIP..." : "XFLR5 (.zip)"}</span>
             </button>
 
             <button
               type="submit"
               form={briefFormId}
-              disabled={isRunning}
+              disabled={isRunning || isRunningTrade}
               className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:bg-cyan-200 disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {isRunning
-                  ? "Solving VLM..."
-                  : "Run 3D VLM"}
-              </span>
+              <span>{isRunning ? "Solving VLM..." : "Run 3D VLM"}</span>
             </button>
           </div>
         </div>
 
         {/* Collapsible Form Body */}
         <form
+          onChange={() => {
+            setDirty(true);
+            setNotice("");
+          }}
           id={briefFormId}
           onSubmit={handleSynthesizeSubmit}
           className={
             briefExpanded ? "mt-3 border-t border-hairline pt-3" : "hidden"
           }
         >
-          <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
-            <div>
-              <label
-                htmlFor="studio-mission"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Mission Type
-              </label>
-              <select
-                id="studio-mission"
-                name="mission_type"
-                value={missionType}
-                onChange={(e) => handleMissionPresetChange(e.target.value)}
-                className="w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              >
-                <option value="cargo_lifter">Cargo Lifter</option>
-                <option value="endurance_glider">Endurance Glider</option>
-                <option value="trainer">Trainer</option>
-                <option value="aerobatic">Aerobatic</option>
-                <option value="sae_aero_regular">SAE Aero Regular</option>
-                <option value="fpv_mapping_uav">FPV Mapping UAV</option>
-                <option value="stol_utility">STOL Utility</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-mtow"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                MTOW (kg)
-              </label>
-              <input
-                id="studio-mtow"
-                name="mtow_kg"
-                type="number"
-                step="0.1"
-                min="0.1"
-                required
-                value={mtowKg}
-                onChange={(e) => setMtowKg(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-span"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Max Span (cm)
-              </label>
-              <input
-                id="studio-span"
-                name="max_wingspan_cm"
-                type="number"
-                step="1"
-                min="25"
-                required
-                value={maxSpanCm}
-                onChange={(e) => setMaxSpanCm(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-cruise"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Cruise (m/s)
-              </label>
-              <input
-                id="studio-cruise"
-                name="cruise_speed_ms"
-                type="number"
-                step="0.5"
-                min="3"
-                required
-                value={cruiseMs}
-                onChange={(e) => setCruiseMs(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-stall"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Stall (m/s)
-              </label>
-              <input
-                id="studio-stall"
-                name="stall_speed_ms"
-                type="number"
-                step="0.5"
-                min="2"
-                required
-                value={stallMs}
-                onChange={(e) => setStallMs(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-taper"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Taper Ratio (λ)
-              </label>
-              <input
-                id="studio-taper"
-                name="taper_ratio"
-                type="number"
-                step="0.05"
-                min="0.25"
-                max="1.0"
-                required
-                value={taperRatio}
-                onChange={(e) => setTaperRatio(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-dihedral"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Dihedral (°)
-              </label>
-              <input
-                id="studio-dihedral"
-                name="dihedral_deg"
-                type="number"
-                step="0.5"
-                min="-5"
-                max="15"
-                required
-                value={dihedralDeg}
-                onChange={(e) => setDihedralDeg(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-altitude"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Altitude (m ASL)
-              </label>
-              <input
-                id="studio-altitude"
-                name="altitude_m"
-                type="number"
-                step="50"
-                min="0"
-                max="10000"
-                required
-                value={altitudeM}
-                onChange={(e) => setAltitudeM(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-battery-cells"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                LiPo Pack (S)
-              </label>
-              <select
-                id="studio-battery-cells"
-                name="battery_cells"
-                value={batteryCells}
-                onChange={(e) => setBatteryCells(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              >
-                <option value="3">3S (11.1V)</option>
-                <option value="4">4S (14.8V)</option>
-                <option value="6">6S (22.2V)</option>
-                {!["3", "4", "6"].includes(batteryCells) && (
-                  <option value={batteryCells}>
-                    {batteryCells}S ({(Number(batteryCells) * 3.7).toFixed(1)}V)
-                  </option>
-                )}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-battery-mah"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Capacity (mAh)
-              </label>
-              <input
-                id="studio-battery-mah"
-                name="battery_mah"
-                type="number"
-                step="100"
-                min="300"
-                max="30000"
-                required
-                value={batteryMah}
-                onChange={(e) => setBatteryMah(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-prop-eff"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Prop Eff (η)
-              </label>
-              <input
-                id="studio-prop-eff"
-                name="prop_efficiency"
-                type="number"
-                step="0.01"
-                min="0.1"
-                max="0.98"
-                required
-                value={propEfficiency}
-                onChange={(e) => setPropEfficiency(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="studio-runway-surface"
-                className="mb-1 block text-[11px] font-medium text-secondary"
-              >
-                Runway Surface
-              </label>
-              <select
-                id="studio-runway-surface"
-                name="runway_surface"
-                value={runwaySurface}
-                onChange={(e) =>
-                  setRunwaySurface(e.target.value as RunwaySurface)
-                }
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
-              >
-                <option value="paved">Paved (μ=0.04)</option>
-                <option value="short_grass">Short Grass (μ=0.10)</option>
-                <option value="long_grass">Long Grass (μ=0.20)</option>
-              </select>
-            </div>
-
-            <div>
-              <div className="mb-1 flex items-center justify-between gap-1">
+          <fieldset disabled={isRunning || isRunningTrade}>
+            <Planform
+              mission={missionType}
+              values={[
+                mtowKg,
+                maxSpanCm,
+                stallMs,
+                taperRatio,
+                altitudeM,
+                cruiseMs,
+                dihedralDeg,
+              ]}
+            />
+            <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
+              <div>
                 <label
-                  htmlFor="studio-airfoil-override"
-                  className="block text-[11px] font-medium text-secondary"
+                  htmlFor="studio-mission"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
                 >
-                  Airfoil Override
+                  Mission Type
                 </label>
-                {normalizeAirfoilOverride(airfoilOverride) && (
-                  <button
-                    type="button"
-                    onClick={() => setAirfoilOverride("auto")}
-                    className="font-mono text-[10px] text-primary underline underline-offset-2"
-                  >
-                    Auto
-                  </button>
-                )}
+                <select
+                  id="studio-mission"
+                  name="mission_type"
+                  value={missionType}
+                  onChange={(e) => handleMissionPresetChange(e.target.value)}
+                  className="w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                >
+                  <option value="cargo_lifter">Cargo Lifter</option>
+                  <option value="endurance_glider">Endurance Glider</option>
+                  <option value="trainer">Trainer</option>
+                  <option value="aerobatic">Aerobatic</option>
+                  <option value="sae_aero_regular">SAE Aero Regular</option>
+                  <option value="fpv_mapping_uav">FPV Mapping UAV</option>
+                  <option value="stol_utility">STOL Utility</option>
+                </select>
               </div>
-              <input
-                id="studio-airfoil-override"
-                name="airfoil_override"
-                type="text"
-                list={briefAirfoilListId}
-                placeholder="auto (optimal DB pick)"
-                value={airfoilOverride}
-                onChange={(e) => setAirfoilOverride(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary placeholder:text-muted focus:border-[#4c6176] focus:outline-none"
-              />
-              <datalist id={briefAirfoilListId}>
-                <option value="auto">Auto-Select Optimal</option>
-                {briefAirfoilOptions.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
+
+              <div>
+                <label
+                  htmlFor="studio-mtow"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  MTOW (kg)
+                </label>
+                <input
+                  id="studio-mtow"
+                  name="mtow_kg"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  required
+                  value={mtowKg}
+                  onChange={(e) => setMtowKg(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+                <input
+                  type="range"
+                  className="w-full"
+                  aria-label="mtow adjustment"
+                  min="0.1"
+                  max={Math.max(20, Number(mtowKg) || 0)}
+                  step="0.1"
+                  value={mtowKg}
+                  onChange={(e) => setMtowKg(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-span"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Max Span (cm)
+                </label>
+                <input
+                  id="studio-span"
+                  name="max_wingspan_cm"
+                  type="number"
+                  step="1"
+                  min="25"
+                  required
+                  value={maxSpanCm}
+                  onChange={(e) => setMaxSpanCm(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+                <input
+                  type="range"
+                  className="w-full"
+                  aria-label="span adjustment"
+                  min="25"
+                  max={Math.max(600, Number(maxSpanCm) || 0)}
+                  step="1"
+                  value={maxSpanCm}
+                  onChange={(e) => setMaxSpanCm(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-cruise"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Cruise (m/s)
+                </label>
+                <input
+                  id="studio-cruise"
+                  name="cruise_speed_ms"
+                  type="number"
+                  step="0.5"
+                  min="3"
+                  required
+                  value={cruiseMs}
+                  onChange={(e) => setCruiseMs(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+                <input
+                  type="range"
+                  className="w-full"
+                  aria-label="cruise adjustment"
+                  min="3"
+                  max={Math.max(60, Number(cruiseMs) || 0)}
+                  step="0.5"
+                  value={cruiseMs}
+                  onChange={(e) => setCruiseMs(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-stall"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Stall (m/s)
+                </label>
+                <input
+                  id="studio-stall"
+                  name="stall_speed_ms"
+                  type="number"
+                  step="0.5"
+                  min="2"
+                  required
+                  value={stallMs}
+                  onChange={(e) => setStallMs(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+                <input
+                  type="range"
+                  className="w-full"
+                  aria-label="stall adjustment"
+                  min="2"
+                  max={Math.max(30, Number(stallMs) || 0)}
+                  step="0.5"
+                  value={stallMs}
+                  onChange={(e) => setStallMs(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-taper"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Taper Ratio (λ)
+                </label>
+                <input
+                  id="studio-taper"
+                  name="taper_ratio"
+                  type="number"
+                  step="0.05"
+                  min="0.25"
+                  max="1.0"
+                  required
+                  value={taperRatio}
+                  onChange={(e) => setTaperRatio(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+                <input
+                  type="range"
+                  className="w-full"
+                  aria-label="taper adjustment"
+                  min="0.25"
+                  max={Math.max(1, Number(taperRatio) || 0)}
+                  step="0.05"
+                  value={taperRatio}
+                  onChange={(e) => setTaperRatio(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-dihedral"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Dihedral (°)
+                </label>
+                <input
+                  id="studio-dihedral"
+                  name="dihedral_deg"
+                  type="number"
+                  step="0.5"
+                  min="-5"
+                  max="15"
+                  required
+                  value={dihedralDeg}
+                  onChange={(e) => setDihedralDeg(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+                <input
+                  type="range"
+                  className="w-full"
+                  aria-label="dihedral adjustment"
+                  min="-5"
+                  max={Math.max(15, Number(dihedralDeg) || 0)}
+                  step="0.5"
+                  value={dihedralDeg}
+                  onChange={(e) => setDihedralDeg(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-altitude"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Altitude (m ASL)
+                </label>
+                <input
+                  id="studio-altitude"
+                  name="altitude_m"
+                  type="number"
+                  step="50"
+                  min="0"
+                  max="10000"
+                  required
+                  value={altitudeM}
+                  onChange={(e) => setAltitudeM(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+                <input
+                  type="range"
+                  className="w-full"
+                  aria-label="altitude adjustment"
+                  min="0"
+                  max={Math.max(10000, Number(altitudeM) || 0)}
+                  step="50"
+                  value={altitudeM}
+                  onChange={(e) => setAltitudeM(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-battery-cells"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  LiPo Pack (S)
+                </label>
+                <select
+                  id="studio-battery-cells"
+                  name="battery_cells"
+                  value={batteryCells}
+                  onChange={(e) => setBatteryCells(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                >
+                  <option value="3">3S (11.1V)</option>
+                  <option value="4">4S (14.8V)</option>
+                  <option value="6">6S (22.2V)</option>
+                  {!["3", "4", "6"].includes(batteryCells) && (
+                    <option value={batteryCells}>
+                      {batteryCells}S ({(Number(batteryCells) * 3.7).toFixed(1)}
+                      V)
+                    </option>
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-battery-mah"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Capacity (mAh)
+                </label>
+                <input
+                  id="studio-battery-mah"
+                  name="battery_mah"
+                  type="number"
+                  step="100"
+                  min="300"
+                  max="30000"
+                  required
+                  value={batteryMah}
+                  onChange={(e) => setBatteryMah(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-prop-eff"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Prop Eff (η)
+                </label>
+                <input
+                  id="studio-prop-eff"
+                  name="prop_efficiency"
+                  type="number"
+                  step="0.01"
+                  min="0.21"
+                  max="0.95"
+                  required
+                  value={propEfficiency}
+                  onChange={(e) => setPropEfficiency(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="studio-runway-surface"
+                  className="mb-1 block text-[11px] font-medium text-secondary"
+                >
+                  Runway Surface
+                </label>
+                <select
+                  id="studio-runway-surface"
+                  name="runway_surface"
+                  value={runwaySurface}
+                  onChange={(e) =>
+                    setRunwaySurface(e.target.value as RunwaySurface)
+                  }
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
+                >
+                  <option value="paved">Paved (μ=0.04)</option>
+                  <option value="short_grass">Short Grass (μ=0.10)</option>
+                  <option value="long_grass">Long Grass (μ=0.20)</option>
+                </select>
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-1">
+                  <label
+                    htmlFor="studio-airfoil-override"
+                    className="block text-[11px] font-medium text-secondary"
+                  >
+                    Airfoil Override
+                  </label>
+                  {normalizeAirfoilOverride(airfoilOverride) && (
+                    <button
+                      type="button"
+                      onClick={() => setAirfoilOverride("auto")}
+                      className="font-mono text-[10px] text-primary underline underline-offset-2"
+                    >
+                      Auto
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="studio-airfoil-override"
+                  name="airfoil_override"
+                  type="text"
+                  list={briefAirfoilListId}
+                  placeholder="auto (optimal DB pick)"
+                  value={airfoilOverride}
+                  onChange={(e) => setAirfoilOverride(e.target.value)}
+                  className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary placeholder:text-muted focus:border-[#4c6176] focus:outline-none"
+                />
+                <datalist id={briefAirfoilListId}>
+                  <option value="auto">Auto-Select Optimal</option>
+                  {briefAirfoilOptions.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              </div>
             </div>
-          </div>
+            <div className="rail">
+              <button type="button" onClick={saveBrief}>
+                Save draft
+              </button>
+              <button type="button" onClick={restoreBrief}>
+                Load draft
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleMissionPresetChange(missionType);
+                  setAltitudeM("0");
+                  setRunwaySurface("paved");
+                  setDirty(true);
+                  setNotice("");
+                }}
+              >
+                Reset preset
+              </button>
+              <span aria-live="polite">{notice}</span>
+            </div>
+          </fieldset>
         </form>
+        {dirty && (
+          <div role="status">
+            Draft changes · Run 3D VLM to refresh the solved aircraft and enable
+            exports.
+          </div>
+        )}
+        {data && !dirty && (
+          <p className="caption">
+            Exports use the solved configuration. Live CG adjustments are
+            previews only.
+          </p>
+        )}
 
         {errorMsg && (
           <div
@@ -1367,14 +1579,24 @@ export function Aircraft3DStudio({
           variantB={variantB}
           isRunning={isRunningTrade}
           errorMsg={tradeErrorMsg}
-          onChangeVariantB={(patch) =>
-            setVariantB((prev) => ({ ...prev, ...patch }))
-          }
+          onChangeVariantB={(patch) => {
+            setActiveTradeResult(null);
+            setVariantB((prev) => ({ ...prev, ...patch }));
+          }}
           onRunTradeStudy={() => void handleRunTradeStudyClick()}
           onClose={() => setTradePanelOpen(false)}
         />
       )}
 
+      {data && !tradePanelOpen && (
+        <>
+          <div className="chart-title">
+            <h3>{dirty ? "Last solved aircraft" : "Aircraft geometry"}</h3>
+            <span>{data.mission_type.replaceAll("_", " ")}</span>
+          </div>
+          <Orbit a={data} />
+        </>
+      )}
       {data ? (
         <>
           {/* Top 4 Telemetry SpotlightCards */}
@@ -1416,8 +1638,8 @@ export function Aircraft3DStudio({
                 )}
               </div>
               <div className="telemetry-num mt-1 text-[11px] text-muted">
-                dC<sub>m</sub>/dα {data.aero_3d.dcm_dalpha_per_deg.toFixed(4)}/° · NP{" "}
-                {data.sizing.neutral_point_x_m.toFixed(3)} m
+                dC<sub>m</sub>/dα {data.aero_3d.dcm_dalpha_per_deg.toFixed(4)}/°
+                · NP {data.sizing.neutral_point_x_m.toFixed(3)} m
               </div>
             </SpotlightCard>
 
@@ -1438,8 +1660,8 @@ export function Aircraft3DStudio({
                 </span>
               </div>
               <div className="telemetry-num mt-1 text-[11px] text-muted">
-                C<sub>D,i</sub> {data.aero_3d.cd_induced.toFixed(4)} · C<sub>D</sub>{" "}
-                {data.aero_3d.cd_total.toFixed(4)}
+                C<sub>D,i</sub> {data.aero_3d.cd_induced.toFixed(4)} · C
+                <sub>D</sub> {data.aero_3d.cd_total.toFixed(4)}
               </div>
             </SpotlightCard>
 
@@ -1483,8 +1705,9 @@ export function Aircraft3DStudio({
                 />
               </div>
               <div className="telemetry-num mt-1 text-[11px] text-muted">
-                CG {liveCgXM.toFixed(3)}m ({liveCgPctMac.toFixed(1)}% MAC) · P<sub>elec</sub>{" "}
-                {data.propulsion.cruise_elec_power_w.toFixed(0)} W
+                CG {liveCgXM.toFixed(3)}m ({liveCgPctMac.toFixed(1)}% MAC) · P
+                <sub>elec</sub> {data.propulsion.cruise_elec_power_w.toFixed(0)}{" "}
+                W
               </div>
             </SpotlightCard>
           </div>
@@ -1502,9 +1725,9 @@ export function Aircraft3DStudio({
                     aria-hidden="true"
                   />
                   <h3 className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-                    Flight Envelope · {liveEnvelope.cells}S{" "}
-                    {liveEnvelope.mah}mAh LiPo ({liveEnvelope.usableEnergyWh.toFixed(1)}{" "}
-                    Wh usable)
+                    Flight Envelope · {liveEnvelope.cells}S {liveEnvelope.mah}
+                    mAh LiPo ({liveEnvelope.usableEnergyWh.toFixed(1)} Wh
+                    usable)
                   </h3>
                   {liveEnvelope.isLiveRecalc && (
                     <span className="rounded-[4px] border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-primary">
@@ -1513,10 +1736,7 @@ export function Aircraft3DStudio({
                   )}
                 </div>
                 <span className="telemetry-num inline-flex items-center gap-1 text-[11px] text-secondary">
-                  <Mountain
-                    className="h-3 w-3 text-muted"
-                    aria-hidden="true"
-                  />
+                  <Mountain className="h-3 w-3 text-muted" aria-hidden="true" />
                   ISA h={liveEnvelope.altitudeM.toFixed(0)}m · ρ=
                   {liveEnvelope.airDensityKgM3.toFixed(3)} kg/m³
                 </span>
@@ -1549,7 +1769,8 @@ export function Aircraft3DStudio({
                     </span>
                   </div>
                   <div className="telemetry-num text-[10px] text-muted">
-                    V<sub>cruise</sub> {data.inputs.cruise_speed_ms.toFixed(1)} m/s
+                    V<sub>cruise</sub> {data.inputs.cruise_speed_ms.toFixed(1)}{" "}
+                    m/s
                   </div>
                 </div>
 
@@ -1662,7 +1883,10 @@ export function Aircraft3DStudio({
           <div className="rounded-md border border-hairline bg-panel p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Box className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+                <Box
+                  className="h-3.5 w-3.5 text-secondary"
+                  aria-hidden="true"
+                />
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">
                   3D VLM Viewport · {data.airfoil_selected.toUpperCase()} +{" "}
                   {data.tail_airfoil.toUpperCase()}
@@ -1683,7 +1907,8 @@ export function Aircraft3DStudio({
                 </span>
                 {data.top_airfoil_candidates.slice(0, 3).map((afName, idx) => {
                   const isActive =
-                    afName.toLowerCase() === data.airfoil_selected.toLowerCase();
+                    afName.toLowerCase() ===
+                    data.airfoil_selected.toLowerCase();
                   return (
                     <StaggerItem key={`${afName}-${solveSeq}`} index={idx}>
                       <button
@@ -1813,9 +2038,9 @@ export function Aircraft3DStudio({
       ) : (
         <div className="rounded-md border border-dashed border-line bg-panel p-10 text-center text-xs text-muted">
           Configure the Mission Brief above and click{" "}
-          <strong className="font-mono text-primary">Run 3D VLM</strong>{" "}
-          (or ask the Co-pilot) to solve AeroSandbox 3D VLM polars, static margin,
-          and export XFLR5 XML bundles.
+          <strong className="font-mono text-primary">Run 3D VLM</strong> (or ask
+          the Co-pilot) to solve AeroSandbox 3D VLM polars, static margin, and
+          export XFLR5 XML bundles.
         </div>
       )}
 
@@ -1825,7 +2050,10 @@ export function Aircraft3DStudio({
         className="rounded-md border border-hairline bg-panel px-3.5 py-3 text-[11px] leading-relaxed text-secondary"
       >
         <div className="mb-1.5 flex items-center gap-2">
-          <Info className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+          <Info
+            className="h-3.5 w-3.5 shrink-0 text-muted"
+            aria-hidden="true"
+          />
           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#E4E4E7]">
             Model Limitations (Conceptual Design Only)
           </span>
@@ -1840,18 +2068,27 @@ export function Aircraft3DStudio({
         <ul className="mt-1.5 space-y-1 text-muted">
           <li>
             • <span className="text-secondary">Inviscid Thin-Surface VLM:</span>{" "}
-            AeroSandbox Vortex Lattice Method omits fuselage parasitic/interference drag,
-            wing-body fairings, and 3D boundary-layer flow separation.
+            AeroSandbox Vortex Lattice Method omits fuselage
+            parasitic/interference drag, wing-body fairings, and 3D
+            boundary-layer flow separation.
           </li>
           <li>
-            • <span className="text-secondary">2D Stall &amp; Drag Approximation:</span>{" "}
-            Stall onset and section profile drag are interpolated from 2D NeuralFoil polars at
-            MAC Reynolds number without 3D cross-flow separation or compressibility effects.
+            •{" "}
+            <span className="text-secondary">
+              2D Stall &amp; Drag Approximation:
+            </span>{" "}
+            Stall onset and section profile drag are interpolated from 2D
+            NeuralFoil polars at MAC Reynolds number without 3D cross-flow
+            separation or compressibility effects.
           </li>
           <li>
-            • <span className="text-secondary">1st-Order Performance Models:</span>{" "}
-            Ground takeoff roll, climb rate, and LiPo endurance use analytical quasi-steady
-            models (fixed rolling lift/μ, constant drivetrain efficiency, and 80% usable capacity).
+            •{" "}
+            <span className="text-secondary">
+              1st-Order Performance Models:
+            </span>{" "}
+            Ground takeoff roll, climb rate, and LiPo endurance use analytical
+            quasi-steady models (fixed rolling lift/μ, constant drivetrain
+            efficiency, and 80% usable capacity).
           </li>
         </ul>
       </aside>
