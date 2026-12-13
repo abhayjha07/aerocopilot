@@ -265,3 +265,12 @@ def test_invalid_drag_not_reported_as_zero_efficiency(monkeypatch: pytest.Monkey
                         lambda **kwargs: {"CL": [1, 2], "CD": [0, 1], "CM": [0, 0]})
     with pytest.raises(ValueError, match="coefficients"):
         run_polar_analysis("fixture", 250000, 0, 1, 1)
+
+
+def test_report_plots_only_paired_solver_samples() -> None:
+    from report_generator import _polar_figure
+    from reportlab.graphics.shapes import Circle
+    polar = {"alpha": [-2, 0, 2], "cl": [-0.1, 0.2, 0.4], "ld": [-2, 4, 5]}
+    chart = _polar_figure(polar, 480)
+    assert chart and sum(isinstance(v, Circle) for v in chart.contents) == 6
+    assert _polar_figure({**polar, "ld": [1]}, 480) is None

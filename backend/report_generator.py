@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import io
+import math
+from reportlab.graphics.shapes import Circle, Drawing, Line, String
 import re
 from typing import Any
 
@@ -31,6 +33,40 @@ _SEVERITY_COLORS = {
 def _slugify(val: str, fallback: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", (val or "").strip()).strip("_")
     return cleaned or fallback
+
+
+def _polar_figure(polar: dict[str, Any], width: float) -> Drawing | None:
+    """Plot only the solved samples, with independent scales for CL and L/D."""
+    xs = polar.get("alpha", [])
+    curves = [polar.get("cl", []), polar.get("ld", [])]
+    if not isinstance(xs, list) or not 2 <= len(xs) <= 10000 or any(not isinstance(y, list) or len(y) != len(xs) for y in curves):
+        return None
+    if not all(isinstance(v, (float, int)) and math.isfinite(v)
+               for series in [xs, *curves] for v in series):
+        return None
+
+    xmin, xmax = min(xs), max(xs)
+    figure = Drawing(width, 125)
+    for i, ys in enumerate(curves):
+        ymin, ymax = min(ys), max(ys)
+        left = i * width / 2 + 40
+        dx = width / 2 - 58
+        ink = colors.HexColor(["#006e92", "#a84c0e"][i])
+        figure.add(String(left, 108, ["3D lift coefficient", "3D lift / drag"][i],
+                          fontName="Helvetica-Bold", fontSize=9, fillColor=ink))
+        figure.add(String(left + dx / 2, 3, "Angle of attack (deg)", fontSize=8, textAnchor="middle"))
+        for t in (0, 0.5, 1):
+            y = 28 + t * 68
+            figure.add(Line(left, y, left + dx, y, strokeColor=colors.lightgrey))
+            figure.add(String(left - 4, y - 3, f"{min(ys) + t * (max(ys)-min(ys)):.3g}",
+                              fontSize=8, textAnchor="end"))
+            figure.add(String(left + t * dx, 16, f"{min(xs) + t * (max(xs)-min(xs)):g}",
+                              fontSize=8, textAnchor="middle"))
+        for x, y in zip(xs, ys):
+            px = left + dx * (x - xmin) / (xmax - xmin or 1)
+            py = 28 + 68 * (y - ymin) / (ymax - ymin or 1)
+            figure.add(Circle(px, py, 2, fillColor=ink, strokeColor=None))
+    return figure
 
 
 def build_engineering_pdf_report(design: dict[str, Any]) -> tuple[bytes, str]:
@@ -287,6 +323,10 @@ def build_engineering_pdf_report(design: dict[str, Any]) -> tuple[bytes, str]:
         ],
     ]
     story.append(_styled_kv_table(aero_rows, usable_w))
+
+    figure = _polar_figure(design.get("polar_3d") or {}, usable_w)
+    if figure is not None:
+        story.append(figure)
 
     # 4. Propulsion Sizing Summary
     story.append(Paragraph("4. BLDC Propulsion Sizing Summary", section_hdr))
