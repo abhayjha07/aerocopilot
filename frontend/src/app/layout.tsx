@@ -34,7 +34,7 @@ export default function RootLayout({
       lang="en"
       className={`dark ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-dvh bg-[#000000] font-sans text-[#FAFAFA] antialiased selection:bg-zinc-700 selection:text-white">
+      <body className="min-h-dvh bg-canvas font-sans text-primary antialiased selection:bg-zinc-700 selection:text-white">
         {children}
       </body>
     </html>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import type { Config, Data, Layout } from "plotly.js";
 
 interface PlotlyChartProps {
@@ -10,7 +10,7 @@ interface PlotlyChartProps {
   className?: string;
 }
 
-export function PlotlyChart({
+function Plot({
   data,
   layout,
   config,
@@ -49,19 +49,19 @@ export function PlotlyChart({
       plotlyModule = Plotly;
 
       const mergedLayout: Partial<Layout> = {
-        paper_bgcolor: "#09090B",
-        plot_bgcolor: "#09090B",
+        paper_bgcolor: "#101720",
+        plot_bgcolor: "#101720",
         font: {
-          color: "#A1A1AA",
+          color: "#b0bfd0",
           family: "var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace",
           size: 11,
         },
         margin: { l: 50, r: 18, t: 30, b: 42 },
         hoverlabel: {
-          bgcolor: "#141417",
-          bordercolor: "#3F3F46",
+          bgcolor: "#17212e",
+          bordercolor: "#4c6176",
           font: {
-            color: "#FAFAFA",
+            color: "#f2f7fc",
             family: "var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace",
             size: 11,
           },
@@ -73,7 +73,7 @@ export function PlotlyChart({
           xanchor: "left",
           x: 0,
           bgcolor: "rgba(0,0,0,0)",
-          font: { color: "#A1A1AA", size: 10 },
+          font: { color: "#b0bfd0", size: 10 },
         },
         ...layout,
       };
@@ -113,3 +113,14 @@ export function PlotlyChart({
 
   return <div ref={containerRef} className={className} />;
 }
+
+// Parent forms recreate their small, JSON-only layout settings on each keystroke.
+// Compare those settings by value and keep the large trace arrays by reference.
+export const PlotlyChart = memo(
+  Plot,
+  (prev, next) =>
+    prev.data === next.data &&
+    prev.className === next.className &&
+    JSON.stringify(prev.layout) === JSON.stringify(next.layout) &&
+    JSON.stringify(prev.config) === JSON.stringify(next.config),
+);

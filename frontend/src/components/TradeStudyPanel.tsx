@@ -69,7 +69,7 @@ function badgeClassesForSentiment(sentiment: DeltaSentiment): string {
   if (sentiment === "bad") {
     return "border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]";
   }
-  return "border border-[#27272A] bg-[#141417] text-[#A1A1AA]";
+  return "border border-line bg-elevated text-secondary";
 }
 
 function formatSigned(val: number, decimals: number, unit = ""): string {
@@ -123,8 +123,8 @@ export function TradeStudyPanel({
         type: "scatter",
         mode: "lines+markers",
         name: `${tradeResult.label_a} (${afA})`,
-        line: { color: "#FAFAFA", width: 2.3 },
-        marker: { size: 4.5, color: "#FAFAFA" },
+        line: { color: "#51d9fa", width: 2.3 },
+        marker: { size: 4.5, color: "#51d9fa" },
       },
       {
         x: tradeResult.config_b.spanwise_distribution.map((s) => s.y_span_m),
@@ -248,27 +248,27 @@ export function TradeStudyPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-md border border-[#32323A] bg-[#09090B] p-3.5"
+      className="rounded-md border border-[#405367] bg-panel p-3.5"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222226] pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <GitCompareArrows className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+          <GitCompareArrows className="h-4 w-4 text-secondary" aria-hidden="true" />
           <h3
             id={headingId}
-            className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]"
+            className="text-xs font-semibold uppercase tracking-wider text-primary"
           >
             Side-by-Side Mission Trade Study ({labelA} vs {labelB})
           </h3>
           {resolvedA && (
-            <span className="telemetry-num rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-0.5 text-[10px] text-[#FAFAFA]">
+            <span className="telemetry-num rounded-[4px] border border-line bg-elevated px-2 py-0.5 text-[10px] text-primary">
               A: {resolvedA.airfoil_selected.toUpperCase()} ·{" "}
               {resolvedA.inputs.mtow_kg}kg ·{" "}
               {resolvedA.sizing.wingspan_cm.toFixed(0)}cm
             </span>
           )}
           {resolvedB && (
-            <span className="telemetry-num rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-0.5 text-[10px] text-[#F59E0B]">
+            <span className="telemetry-num rounded-[4px] border border-line bg-elevated px-2 py-0.5 text-[10px] text-[#F59E0B]">
               B: {resolvedB.airfoil_selected.toUpperCase()} ·{" "}
               {resolvedB.inputs.mtow_kg}kg ·{" "}
               {resolvedB.sizing.wingspan_cm.toFixed(0)}cm
@@ -281,22 +281,22 @@ export function TradeStudyPanel({
           onClick={onClose}
           title="Collapse Trade Study panel"
           aria-label="Close Trade Study panel"
-          className="rounded-[4px] border border-[#27272A] bg-[#141417] p-1 text-[#71717A] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] hover:text-[#FAFAFA]"
+          className="rounded-[4px] border border-line bg-elevated p-1 text-muted transition hover:border-[#4c6176] hover:bg-[#202e3d] hover:text-primary"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
 
       {/* Baseline A strip + Editable Variant B Inputs */}
-      <div className="mt-3 rounded-md border border-[#222226] bg-[#0C0C0E] p-3">
+      <div className="mt-3 rounded-md border border-hairline bg-base p-3">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <ArrowRightLeft className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-            <span className="font-semibold uppercase tracking-wider text-[#FAFAFA]">
+            <ArrowRightLeft className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+            <span className="font-semibold uppercase tracking-wider text-primary">
               Configure Variant B
             </span>
             {baselineInput && (
-              <span className="telemetry-num text-[#71717A]">
+              <span className="telemetry-num text-muted">
                 (vs pinned {labelA}: {baselineInput.mission_type} ·{" "}
                 {baselineInput.airfoil_override ||
                   resolvedA?.airfoil_selected ||
@@ -310,7 +310,7 @@ export function TradeStudyPanel({
             type="button"
             disabled={isRunning || !baselineInput}
             onClick={onRunTradeStudy}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#000000] transition hover:bg-zinc-200 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-canvas transition hover:bg-cyan-200 disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -323,7 +323,7 @@ export function TradeStudyPanel({
           <div>
             <label
               htmlFor="trade-b-airfoil"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Variant B Airfoil Override
             </label>
@@ -334,7 +334,7 @@ export function TradeStudyPanel({
               value={variantB.airfoilOverride}
               placeholder="auto (or e.g. e423)"
               onChange={(e) => onChangeVariantB({ airfoilOverride: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary placeholder:text-muted focus:border-[#4c6176] focus:outline-none"
             />
             <datalist id={datalistId}>
               <option value="auto">Auto-Select Optimal</option>
@@ -347,7 +347,7 @@ export function TradeStudyPanel({
           <div>
             <label
               htmlFor="trade-b-mtow"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               MTOW (kg)
             </label>
@@ -358,14 +358,14 @@ export function TradeStudyPanel({
               min="0.1"
               value={variantB.mtowKg}
               onChange={(e) => onChangeVariantB({ mtowKg: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-span"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Max Span (cm)
             </label>
@@ -376,14 +376,14 @@ export function TradeStudyPanel({
               min="25"
               value={variantB.maxSpanCm}
               onChange={(e) => onChangeVariantB({ maxSpanCm: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-taper"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Taper Ratio (λ)
             </label>
@@ -395,14 +395,14 @@ export function TradeStudyPanel({
               max="1.0"
               value={variantB.taperRatio}
               onChange={(e) => onChangeVariantB({ taperRatio: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-cruise"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Cruise (m/s)
             </label>
@@ -413,14 +413,14 @@ export function TradeStudyPanel({
               min="3"
               value={variantB.cruiseMs}
               onChange={(e) => onChangeVariantB({ cruiseMs: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-stall"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Stall (m/s)
             </label>
@@ -431,14 +431,14 @@ export function TradeStudyPanel({
               min="2"
               value={variantB.stallMs}
               onChange={(e) => onChangeVariantB({ stallMs: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-altitude"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Altitude (m ASL)
             </label>
@@ -450,14 +450,14 @@ export function TradeStudyPanel({
               max="10000"
               value={variantB.altitudeM}
               onChange={(e) => onChangeVariantB({ altitudeM: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-cells"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               LiPo Pack (S)
             </label>
@@ -465,7 +465,7 @@ export function TradeStudyPanel({
               id="trade-b-cells"
               value={variantB.batteryCells}
               onChange={(e) => onChangeVariantB({ batteryCells: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             >
               <option value="3">3S (11.1V)</option>
               <option value="4">4S (14.8V)</option>
@@ -476,7 +476,7 @@ export function TradeStudyPanel({
           <div>
             <label
               htmlFor="trade-b-mah"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Battery (mAh)
             </label>
@@ -488,14 +488,14 @@ export function TradeStudyPanel({
               max="30000"
               value={variantB.batteryMah}
               onChange={(e) => onChangeVariantB({ batteryMah: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-eff"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Prop Eff (η)
             </label>
@@ -507,14 +507,14 @@ export function TradeStudyPanel({
               max="0.98"
               value={variantB.propEfficiency}
               onChange={(e) => onChangeVariantB({ propEfficiency: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-runway"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Runway Surface
             </label>
@@ -526,7 +526,7 @@ export function TradeStudyPanel({
                   runwaySurface: e.target.value as RunwaySurface,
                 })
               }
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             >
               <option value="paved">Paved (μ=0.04)</option>
               <option value="short_grass">Short Grass (μ=0.10)</option>
@@ -550,8 +550,8 @@ export function TradeStudyPanel({
       {/* Solved Trade Results */}
       {tradeResult && deltas && (
         <div className="mt-3 space-y-3">
-          <div className="rounded-[4px] border border-[#222226] bg-[#141417] px-3 py-2 text-xs text-[#E4E4E7]">
-            <span className="mr-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+          <div className="rounded-[4px] border border-hairline bg-elevated px-3 py-2 text-xs text-[#E4E4E7]">
+            <span className="mr-2 font-mono text-[10px] font-bold uppercase tracking-wider text-secondary">
               Trade Summary
             </span>
             <span>{tradeResult.trade_summary}</span>
@@ -559,12 +559,12 @@ export function TradeStudyPanel({
 
           <div className="grid gap-3 xl:grid-cols-2">
             {/* Delta Comparison Matrix */}
-            <div className="overflow-x-auto rounded-md border border-[#222226] bg-[#09090B]">
+            <div className="overflow-x-auto rounded-md border border-hairline bg-panel">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#222226] bg-[#141417] font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+                  <tr className="border-b border-hairline bg-elevated font-mono text-[10px] uppercase tracking-wider text-secondary">
                     <th className="px-3 py-2">Metric</th>
-                    <th className="px-2.5 py-2 text-[#FAFAFA]">
+                    <th className="px-2.5 py-2 text-primary">
                       {labelA} ({tradeResult.config_a.airfoil_selected.toUpperCase()})
                     </th>
                     <th className="px-2.5 py-2 text-[#F59E0B]">
@@ -573,16 +573,16 @@ export function TradeStudyPanel({
                     <th className="px-3 py-2 text-right">Delta (B − A)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#222226]">
+                <tbody className="divide-y divide-hairline">
                   {metricRows.map((row) => (
                     <tr key={row.id} className="hover:bg-[#18181B]">
-                      <td className="px-3 py-1.5 text-[11px] font-medium text-[#A1A1AA]">
+                      <td className="px-3 py-1.5 text-[11px] font-medium text-secondary">
                         {row.label}
                       </td>
-                      <td className="telemetry-num px-2.5 py-1.5 text-[11px] text-[#FAFAFA]">
+                      <td className="telemetry-num px-2.5 py-1.5 text-[11px] text-primary">
                         {row.valA}
                       </td>
-                      <td className="telemetry-num px-2.5 py-1.5 text-[11px] text-[#FAFAFA]">
+                      <td className="telemetry-num px-2.5 py-1.5 text-[11px] text-primary">
                         {row.valB}
                       </td>
                       <td className="px-3 py-1.5 text-right">
@@ -598,8 +598,8 @@ export function TradeStudyPanel({
                   ))}
 
                   {/* Guardrail Health Row */}
-                  <tr className="bg-[#0C0C0E]">
-                    <td className="px-3 py-2 text-[11px] font-medium text-[#A1A1AA]">
+                  <tr className="bg-base">
+                    <td className="px-3 py-2 text-[11px] font-medium text-secondary">
                       Guardrail Health
                     </td>
                     <td className="telemetry-num px-2.5 py-2 text-[10px]">
@@ -639,7 +639,7 @@ export function TradeStudyPanel({
                             : deltas.guardrail_counts_b.FAIL >
                               deltas.guardrail_counts_a.FAIL
                             ? "border border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]"
-                            : "border border-[#27272A] bg-[#141417] text-[#A1A1AA]"
+                            : "border border-line bg-elevated text-secondary"
                         }`}
                       >
                         {deltas.guardrail_counts_b.FAIL === 0 &&
@@ -664,14 +664,14 @@ export function TradeStudyPanel({
             </div>
 
             {/* Overlaid Spanwise Cl Comparison Plot */}
-            <div className="rounded-md border border-[#222226] bg-[#09090B] p-2.5">
+            <div className="rounded-md border border-hairline bg-panel p-2.5">
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#FAFAFA]">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                   Overlaid Spanwise C_l(y) Distribution (A vs B)
                 </h4>
-                <span className="telemetry-num text-[10px] text-[#71717A]">
+                <span className="telemetry-num text-[10px] text-muted">
                   Tip/Root:{" "}
-                  <span className="text-[#FAFAFA]">
+                  <span className="text-primary">
                     {tradeResult.config_a.aero_3d.tip_to_root_cl_ratio.toFixed(2)}
                   </span>{" "}
                   vs{" "}
@@ -686,13 +686,13 @@ export function TradeStudyPanel({
                 layout={{
                   xaxis: {
                     title: { text: "Half-Span Station y (m)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
                   },
                   yaxis: {
                     title: { text: "Local Section C_l(y)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
                   },
                 }}
               />

@@ -23,7 +23,7 @@ const SEVERITY_STYLE: Record<
   pass: {
     label: "PASS",
     badgeCls: "border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]",
-    cardCls: "border-[#222226] bg-[#141417]/75",
+    cardCls: "border-hairline bg-elevated/75",
     metricCls: "text-[#E4E4E7]",
     Icon: CheckCircle2,
   },
@@ -63,7 +63,7 @@ export function GuardrailsDiagnosticPanel({
   return (
     <section
       aria-label="Flight-Readiness Aerodynamic Guardrails"
-      className="rounded-md border border-[#222226] bg-[#09090B] p-3.5"
+      className="rounded-md border border-hairline bg-panel p-3.5"
     >
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export function GuardrailsDiagnosticPanel({
               aria-hidden="true"
             />
           )}
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">
             Flight-Readiness Guardrails
           </h3>
         </div>
@@ -97,7 +97,7 @@ export function GuardrailsDiagnosticPanel({
         </div>
       </div>
 
-      <div className="grid gap-2 lg:grid-cols-2">
+      <div className="check-list grid gap-2">
         {checks.map((chk) => {
           const meta = SEVERITY_STYLE[chk.severity] ?? SEVERITY_STYLE.pass;
           const Icon = meta.Icon;
@@ -115,31 +115,31 @@ export function GuardrailsDiagnosticPanel({
                     <Icon className="h-3 w-3" aria-hidden="true" />
                     {meta.label}
                   </span>
-                  <span className="truncate font-medium text-[#FAFAFA]">
+                  <span className="font-medium text-primary">
                     {chk.title}
                   </span>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <span className={`telemetry-num text-[11px] ${meta.metricCls}`}>
                     {chk.metric}
                   </span>
                   <ChevronDown
-                    className="h-3.5 w-3.5 text-[#71717A] transition-transform group-open:rotate-180"
+                    className="h-3.5 w-3.5 text-muted transition-transform group-open:rotate-180"
                     aria-hidden="true"
                   />
                 </div>
               </summary>
 
-              <div className="mt-2 space-y-1 border-t border-[#222226] pt-2 text-[11px] leading-relaxed text-[#A1A1AA]">
+              <div className="mt-2 space-y-1 border-t border-hairline pt-2 text-[11px] leading-relaxed text-secondary">
                 <p>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
                     [{chk.category}]
                   </span>{" "}
                   {chk.detail}
                 </p>
                 <p className="text-[#E4E4E7]">
-                  <strong className="font-mono text-[10px] uppercase text-[#A1A1AA]">
+                  <strong className="font-mono text-[10px] uppercase text-secondary">
                     Rec:
                   </strong>{" "}
                   {chk.recommendation}
@@ -166,13 +166,13 @@ export function PolarGuardrailPills({ polars }: { polars: PolarData[] }) {
     <div
       role="region"
       aria-label="2D polar aerodynamic sanity checks"
-      className="rounded-md border border-[#222226] bg-[#09090B] p-3"
+      className="rounded-md border border-hairline bg-panel p-3"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FAFAFA]">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
           2D Polar Sanity Guardrails
         </span>
-        <span className="font-mono text-[10px] text-[#71717A]">
+        <span className="font-mono text-[10px] text-muted">
           Click any check for guidance
         </span>
       </div>
@@ -191,15 +191,15 @@ export function PolarGuardrailPills({ polars }: { polars: PolarData[] }) {
                   className={`h-3 w-3 shrink-0 ${meta.metricCls}`}
                   aria-hidden="true"
                 />
-                <span className="font-semibold text-[#FAFAFA]">{airfoil}</span>
+                <span className="font-semibold text-primary">{airfoil}</span>
                 <span className={`font-bold ${meta.metricCls}`}>
                   {meta.label}
                 </span>
-                <span className="telemetry-num text-[#A1A1AA]">
+                <span className="telemetry-num text-secondary">
                   {chk.metric}
                 </span>
               </summary>
-              <p className="mt-1.5 max-w-sm border-t border-[#222226] pt-1 text-[11px] text-[#A1A1AA]">
+              <p className="mt-1.5 max-w-sm border-t border-hairline pt-1 text-[11px] text-secondary">
                 {chk.detail}{" "}
                 <span className="text-[#E4E4E7]">{chk.recommendation}</span>
               </p>

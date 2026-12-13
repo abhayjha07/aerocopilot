@@ -819,7 +819,7 @@ export function Aircraft3DStudio({
   const mesh3dTraces: Data[] = useMemo(() => {
     if (!data) return [];
     const traces: Data[] = [];
-    const airframeShades = ["#E4E4E7", "#A1A1AA", "#71717A"];
+    const airframeShades = ["#E4E4E7", "#b0bfd0", "#93a5b9"];
 
     data.mesh_3d.surfaces.forEach((surf, sIdx) => {
       traces.push({
@@ -846,7 +846,7 @@ export function Aircraft3DStudio({
           x: poly.map((p) => p[0]),
           y: poly.map((p) => p[1]),
           z: poly.map((p) => p[2]),
-          line: { color: "#FAFAFA", width: 2.6 },
+          line: { color: "#51d9fa", width: 2.6 },
           showlegend: pIdx === 0 && false,
           hoverinfo: "skip",
         } as unknown as Data);
@@ -893,8 +893,8 @@ export function Aircraft3DStudio({
         type: "scatter",
         mode: "lines+markers",
         name: "Local Wing C_l(y)",
-        line: { color: "#FAFAFA", width: 2.3 },
-        marker: { size: 4.5, color: "#FAFAFA" },
+        line: { color: "#51d9fa", width: 2.3 },
+        marker: { size: 4.5, color: "#51d9fa" },
         fill: "tozeroy",
         fillcolor: "rgba(250, 250, 250, 0.06)",
       },
@@ -910,8 +910,8 @@ export function Aircraft3DStudio({
         type: "scatter",
         mode: "lines+markers",
         name: "3D C_L",
-        line: { color: "#FAFAFA", width: 2.2 },
-        marker: { size: 4, color: "#FAFAFA" },
+        line: { color: "#51d9fa", width: 2.2 },
+        marker: { size: 4, color: "#51d9fa" },
       },
       {
         x: data.polar_3d.alpha,
@@ -928,14 +928,13 @@ export function Aircraft3DStudio({
 
   return (
     <div className="space-y-3.5">
-      <p className="text-xs leading-relaxed text-[#A1A1AA]">
-        Example mission inputs are prefilled. Adjust the brief, then run 3D VLM to
-        compute a design. Results are modeled estimates for conceptual design.
-      </p>
+      {!data && <p className="text-sm leading-relaxed text-secondary">
+        Adjust the example mission or run it as shown to estimate stability, lift and range.
+      </p>}
       {/* Collapsible Mission Brief Top Bar */}
       <section
         aria-labelledby={formHeadingId}
-        className="rounded-md border border-[#222226] bg-[#09090B] p-3"
+        className="rounded-md border border-hairline bg-panel p-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -943,16 +942,16 @@ export function Aircraft3DStudio({
               type="button"
               aria-expanded={briefExpanded}
               onClick={() => setBriefExpanded((prev) => !prev)}
-              className="inline-flex items-center gap-2 rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs font-medium text-[#FAFAFA] transition hover:border-[#3F3F46] hover:bg-[#1E1E22]"
+              className="inline-flex items-center gap-2 rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs font-medium text-primary transition hover:border-[#4c6176] hover:bg-[#202e3d]"
             >
               <SlidersHorizontal
-                className="h-3.5 w-3.5 text-[#A1A1AA]"
+                className="h-3.5 w-3.5 text-secondary"
                 aria-hidden="true"
               />
               <span id={formHeadingId} className="font-semibold tracking-tight">
                 Mission Brief
               </span>
-              <span className="hidden font-mono text-[11px] tabular-nums text-[#71717A] sm:inline">
+              <span className="hidden font-mono text-[11px] tabular-nums text-muted sm:inline">
                 {MISSION_LABELS[missionType] ?? missionType} · {mtowKg}kg ·{" "}
                 {maxSpanCm}cm · {cruiseMs}m/s · {altitudeM}m · {batteryCells}S{" "}
                 {batteryMah}mAh ·{" "}
@@ -960,7 +959,7 @@ export function Aircraft3DStudio({
                   "AUTO"}
               </span>
               <ChevronDown
-                className={`h-3.5 w-3.5 text-[#71717A] transition-transform ${
+                className={`h-3.5 w-3.5 text-muted transition-transform ${
                   briefExpanded ? "rotate-180" : ""
                 }`}
                 aria-hidden="true"
@@ -978,7 +977,7 @@ export function Aircraft3DStudio({
           </div>
 
           {/* Action Controls */}
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="studio-actions flex min-w-0 flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={!data || isRunning || isRunningTrade}
@@ -990,23 +989,23 @@ export function Aircraft3DStudio({
               }
               className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-45 ${
                 tradePanelOpen && pinnedBaselineData
-                  ? "border-[#FAFAFA]/60 bg-[#1C1C21] text-[#FFFFFF]"
-                  : "border-[#27272A] bg-[#141417] text-[#E4E4E7] hover:border-[#3F3F46] hover:bg-[#1E1E22]"
+                  ? "border-primary/60 bg-[#22303e] text-[#FFFFFF]"
+                  : "border-line bg-elevated text-[#E4E4E7] hover:border-[#4c6176] hover:bg-[#202e3d]"
               }`}
             >
-              <Pin className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-              <span>Pin as Baseline A</span>
+              <Pin className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+              <span>Pin baseline A</span>
             </button>
 
             <button
               type="button"
               disabled={isExportingPdf || isExporting || isRunning}
               onClick={() => void handleExportPdfClick()}
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] disabled:opacity-50"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#4c6176] hover:bg-[#202e3d] disabled:opacity-50"
             >
-              <FileText className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
+              <FileText className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
               <span>
-                {isExportingPdf ? "Generating PDF..." : "Export Report (.pdf)"}
+                {isExportingPdf ? "Generating PDF..." : "Report (.pdf)"}
               </span>
             </button>
 
@@ -1014,16 +1013,16 @@ export function Aircraft3DStudio({
               type="button"
               disabled={isExporting || isExportingPdf || isRunning}
               onClick={() => void handleExportClick()}
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] disabled:opacity-50"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#4c6176] hover:bg-[#202e3d] disabled:opacity-50"
             >
               <Download
-                className="h-3.5 w-3.5 text-[#A1A1AA]"
+                className="h-3.5 w-3.5 text-secondary"
                 aria-hidden="true"
               />
               <span>
                 {isExporting
                   ? "Packaging ZIP..."
-                  : "Export to XFLR5 (.xml + .dat ZIP)"}
+                  : "XFLR5 (.zip)"}
               </span>
             </button>
 
@@ -1031,13 +1030,13 @@ export function Aircraft3DStudio({
               type="submit"
               form={briefFormId}
               disabled={isRunning}
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#000000] transition hover:bg-zinc-200 disabled:opacity-50"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:bg-cyan-200 disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 {isRunning
                   ? "Solving VLM..."
-                  : "Synthesize & Run 3D VLM"}
+                  : "Run 3D VLM"}
               </span>
             </button>
           </div>
@@ -1048,14 +1047,14 @@ export function Aircraft3DStudio({
           id={briefFormId}
           onSubmit={handleSynthesizeSubmit}
           className={
-            briefExpanded ? "mt-3 border-t border-[#222226] pt-3" : "hidden"
+            briefExpanded ? "mt-3 border-t border-hairline pt-3" : "hidden"
           }
         >
           <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
             <div>
               <label
                 htmlFor="studio-mission"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Mission Type
               </label>
@@ -1064,7 +1063,7 @@ export function Aircraft3DStudio({
                 name="mission_type"
                 value={missionType}
                 onChange={(e) => handleMissionPresetChange(e.target.value)}
-                className="w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               >
                 <option value="cargo_lifter">Cargo Lifter</option>
                 <option value="endurance_glider">Endurance Glider</option>
@@ -1079,7 +1078,7 @@ export function Aircraft3DStudio({
             <div>
               <label
                 htmlFor="studio-mtow"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 MTOW (kg)
               </label>
@@ -1092,14 +1091,14 @@ export function Aircraft3DStudio({
                 required
                 value={mtowKg}
                 onChange={(e) => setMtowKg(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-span"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Max Span (cm)
               </label>
@@ -1112,14 +1111,14 @@ export function Aircraft3DStudio({
                 required
                 value={maxSpanCm}
                 onChange={(e) => setMaxSpanCm(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-cruise"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Cruise (m/s)
               </label>
@@ -1132,14 +1131,14 @@ export function Aircraft3DStudio({
                 required
                 value={cruiseMs}
                 onChange={(e) => setCruiseMs(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-stall"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Stall (m/s)
               </label>
@@ -1152,14 +1151,14 @@ export function Aircraft3DStudio({
                 required
                 value={stallMs}
                 onChange={(e) => setStallMs(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-taper"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Taper Ratio (λ)
               </label>
@@ -1173,14 +1172,14 @@ export function Aircraft3DStudio({
                 required
                 value={taperRatio}
                 onChange={(e) => setTaperRatio(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-dihedral"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Dihedral (°)
               </label>
@@ -1194,14 +1193,14 @@ export function Aircraft3DStudio({
                 required
                 value={dihedralDeg}
                 onChange={(e) => setDihedralDeg(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-altitude"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Altitude (m ASL)
               </label>
@@ -1215,14 +1214,14 @@ export function Aircraft3DStudio({
                 required
                 value={altitudeM}
                 onChange={(e) => setAltitudeM(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-battery-cells"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 LiPo Pack (S)
               </label>
@@ -1231,7 +1230,7 @@ export function Aircraft3DStudio({
                 name="battery_cells"
                 value={batteryCells}
                 onChange={(e) => setBatteryCells(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               >
                 <option value="3">3S (11.1V)</option>
                 <option value="4">4S (14.8V)</option>
@@ -1247,7 +1246,7 @@ export function Aircraft3DStudio({
             <div>
               <label
                 htmlFor="studio-battery-mah"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Capacity (mAh)
               </label>
@@ -1261,14 +1260,14 @@ export function Aircraft3DStudio({
                 required
                 value={batteryMah}
                 onChange={(e) => setBatteryMah(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-prop-eff"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Prop Eff (η)
               </label>
@@ -1282,14 +1281,14 @@ export function Aircraft3DStudio({
                 required
                 value={propEfficiency}
                 onChange={(e) => setPropEfficiency(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="studio-runway-surface"
-                className="mb-1 block text-[11px] font-medium text-[#A1A1AA]"
+                className="mb-1 block text-[11px] font-medium text-secondary"
               >
                 Runway Surface
               </label>
@@ -1300,7 +1299,7 @@ export function Aircraft3DStudio({
                 onChange={(e) =>
                   setRunwaySurface(e.target.value as RunwaySurface)
                 }
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
               >
                 <option value="paved">Paved (μ=0.04)</option>
                 <option value="short_grass">Short Grass (μ=0.10)</option>
@@ -1312,7 +1311,7 @@ export function Aircraft3DStudio({
               <div className="mb-1 flex items-center justify-between gap-1">
                 <label
                   htmlFor="studio-airfoil-override"
-                  className="block text-[11px] font-medium text-[#A1A1AA]"
+                  className="block text-[11px] font-medium text-secondary"
                 >
                   Airfoil Override
                 </label>
@@ -1320,7 +1319,7 @@ export function Aircraft3DStudio({
                   <button
                     type="button"
                     onClick={() => setAirfoilOverride("auto")}
-                    className="font-mono text-[10px] text-[#FAFAFA] underline underline-offset-2"
+                    className="font-mono text-[10px] text-primary underline underline-offset-2"
                   >
                     Auto
                   </button>
@@ -1334,7 +1333,7 @@ export function Aircraft3DStudio({
                 placeholder="auto (optimal DB pick)"
                 value={airfoilOverride}
                 onChange={(e) => setAirfoilOverride(e.target.value)}
-                className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1.5 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#3F3F46] focus:outline-none"
+                className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2.5 py-1.5 text-xs text-primary placeholder:text-muted focus:border-[#4c6176] focus:outline-none"
               />
               <datalist id={briefAirfoilListId}>
                 <option value="auto">Auto-Select Optimal</option>
@@ -1382,7 +1381,7 @@ export function Aircraft3DStudio({
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <SpotlightCard>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                   Static Margin
                 </span>
                 <span
@@ -1403,7 +1402,7 @@ export function Aircraft3DStudio({
                   )}
                 </span>
               </div>
-              <div className="mt-1.5 text-xl font-bold text-[#FAFAFA]">
+              <div className="mt-1.5 text-xl font-bold text-primary">
                 {isCgAdjusted ? (
                   <span className="font-mono tabular-nums">
                     {liveStaticMarginPct.toFixed(1)}% MAC
@@ -1416,7 +1415,7 @@ export function Aircraft3DStudio({
                   />
                 )}
               </div>
-              <div className="telemetry-num mt-1 text-[11px] text-[#71717A]">
+              <div className="telemetry-num mt-1 text-[11px] text-muted">
                 dC<sub>m</sub>/dα {data.aero_3d.dcm_dalpha_per_deg.toFixed(4)}/° · NP{" "}
                 {data.sizing.neutral_point_x_m.toFixed(3)} m
               </div>
@@ -1424,21 +1423,21 @@ export function Aircraft3DStudio({
 
             <SpotlightCard>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                   3D VLM L/D
                 </span>
-                <span className="telemetry-num text-[10px] text-[#71717A]">
+                <span className="telemetry-num text-[10px] text-muted">
                   α={data.aero_3d.cruise_alpha_deg.toFixed(1)}°
                 </span>
               </div>
-              <div className="mt-1.5 flex items-baseline gap-2 text-xl font-bold text-[#FAFAFA]">
+              <div className="mt-1.5 flex items-baseline gap-2 text-xl font-bold text-primary">
                 <CountUp to={data.aero_3d.ld_3d} decimals={2} />
-                <span className="telemetry-num text-xs font-medium text-[#A1A1AA]">
+                <span className="telemetry-num text-xs font-medium text-secondary">
                   · C<sub>L</sub>{" "}
                   <CountUp to={data.aero_3d.cl_3d} decimals={3} />
                 </span>
               </div>
-              <div className="telemetry-num mt-1 text-[11px] text-[#71717A]">
+              <div className="telemetry-num mt-1 text-[11px] text-muted">
                 C<sub>D,i</sub> {data.aero_3d.cd_induced.toFixed(4)} · C<sub>D</sub>{" "}
                 {data.aero_3d.cd_total.toFixed(4)}
               </div>
@@ -1446,21 +1445,21 @@ export function Aircraft3DStudio({
 
             <SpotlightCard>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                   Wing Loading
                 </span>
-                <span className="telemetry-num text-[10px] text-[#FAFAFA]">
+                <span className="telemetry-num text-[10px] text-primary">
                   {data.airfoil_selected.toUpperCase()}
                 </span>
               </div>
-              <div className="mt-1.5 flex items-baseline gap-2 text-xl font-bold text-[#FAFAFA]">
+              <div className="mt-1.5 flex items-baseline gap-2 text-xl font-bold text-primary">
                 <CountUp
                   to={data.sizing.wing_loading_g_dm2}
                   decimals={1}
                   suffix=" g/dm²"
                 />
               </div>
-              <div className="telemetry-num mt-1 text-[11px] text-[#71717A]">
+              <div className="telemetry-num mt-1 text-[11px] text-muted">
                 S={data.sizing.wing_area_m2.toFixed(3)}m² · AR{" "}
                 {data.sizing.aspect_ratio.toFixed(2)} · S<sub>H</sub>=
                 {data.sizing.h_tail_area_m2.toFixed(3)}m²
@@ -1469,21 +1468,21 @@ export function Aircraft3DStudio({
 
             <SpotlightCard>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                   Motor Thrust
                 </span>
-                <span className="telemetry-num text-[10px] text-[#71717A]">
+                <span className="telemetry-num text-[10px] text-muted">
                   {data.propulsion.recommended_tw_ratio.toFixed(1)}:1 T/W
                 </span>
               </div>
-              <div className="mt-1.5 text-xl font-bold text-[#FAFAFA]">
+              <div className="mt-1.5 text-xl font-bold text-primary">
                 <CountUp
                   to={Math.round(data.propulsion.static_thrust_g)}
                   decimals={0}
                   suffix=" g"
                 />
               </div>
-              <div className="telemetry-num mt-1 text-[11px] text-[#71717A]">
+              <div className="telemetry-num mt-1 text-[11px] text-muted">
                 CG {liveCgXM.toFixed(3)}m ({liveCgPctMac.toFixed(1)}% MAC) · P<sub>elec</sub>{" "}
                 {data.propulsion.cruise_elec_power_w.toFixed(0)} W
               </div>
@@ -1494,28 +1493,28 @@ export function Aircraft3DStudio({
           {liveEnvelope && (
             <section
               aria-label="Flight Envelope Telemetry"
-              className="rounded-md border border-[#222226] bg-[#09090B] p-3"
+              className="rounded-md border border-hairline bg-panel p-3"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <BatteryCharging
-                    className="h-3.5 w-3.5 text-[#A1A1AA]"
+                    className="h-3.5 w-3.5 text-secondary"
                     aria-hidden="true"
                   />
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#FAFAFA]">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                     Flight Envelope · {liveEnvelope.cells}S{" "}
                     {liveEnvelope.mah}mAh LiPo ({liveEnvelope.usableEnergyWh.toFixed(1)}{" "}
                     Wh usable)
                   </h3>
                   {liveEnvelope.isLiveRecalc && (
-                    <span className="rounded-[4px] border border-[#27272A] bg-[#141417] px-1.5 py-0.5 font-mono text-[10px] text-[#FAFAFA]">
+                    <span className="rounded-[4px] border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-primary">
                       LIVE PACK RECALC
                     </span>
                   )}
                 </div>
-                <span className="telemetry-num inline-flex items-center gap-1 text-[11px] text-[#A1A1AA]">
+                <span className="telemetry-num inline-flex items-center gap-1 text-[11px] text-secondary">
                   <Mountain
-                    className="h-3 w-3 text-[#71717A]"
+                    className="h-3 w-3 text-muted"
                     aria-hidden="true"
                   />
                   ISA h={liveEnvelope.altitudeM.toFixed(0)}m · ρ=
@@ -1524,66 +1523,66 @@ export function Aircraft3DStudio({
               </div>
 
               <div className="grid gap-2.5 grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-[4px] border border-[#222226] bg-[#141417] px-3 py-2">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <div className="rounded-[4px] border border-hairline bg-elevated px-3 py-2">
+                  <div className="text-[10px] font-medium uppercase tracking-wider text-secondary">
                     Endurance
                   </div>
-                  <div className="telemetry-num mt-0.5 text-base font-bold text-[#FAFAFA]">
+                  <div className="telemetry-num mt-0.5 text-base font-bold text-primary">
                     {liveEnvelope.enduranceMin.toFixed(1)}{" "}
-                    <span className="text-xs font-normal text-[#A1A1AA]">
+                    <span className="text-xs font-normal text-secondary">
                       min
                     </span>
                   </div>
-                  <div className="telemetry-num text-[10px] text-[#71717A]">
+                  <div className="telemetry-num text-[10px] text-muted">
                     η={liveEnvelope.eff.toFixed(2)} · 80% DoD reserve
                   </div>
                 </div>
 
-                <div className="rounded-[4px] border border-[#222226] bg-[#141417] px-3 py-2">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <div className="rounded-[4px] border border-hairline bg-elevated px-3 py-2">
+                  <div className="text-[10px] font-medium uppercase tracking-wider text-secondary">
                     Mission Range
                   </div>
-                  <div className="telemetry-num mt-0.5 text-base font-bold text-[#FAFAFA]">
+                  <div className="telemetry-num mt-0.5 text-base font-bold text-primary">
                     {liveEnvelope.rangeKm.toFixed(1)}{" "}
-                    <span className="text-xs font-normal text-[#A1A1AA]">
+                    <span className="text-xs font-normal text-secondary">
                       km
                     </span>
                   </div>
-                  <div className="telemetry-num text-[10px] text-[#71717A]">
+                  <div className="telemetry-num text-[10px] text-muted">
                     V<sub>cruise</sub> {data.inputs.cruise_speed_ms.toFixed(1)} m/s
                   </div>
                 </div>
 
-                <div className="rounded-[4px] border border-[#222226] bg-[#141417] px-3 py-2">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <div className="rounded-[4px] border border-hairline bg-elevated px-3 py-2">
+                  <div className="text-[10px] font-medium uppercase tracking-wider text-secondary">
                     Climb Rate (ROC)
                   </div>
-                  <div className="telemetry-num mt-0.5 text-base font-bold text-[#FAFAFA]">
+                  <div className="telemetry-num mt-0.5 text-base font-bold text-primary">
                     {liveEnvelope.climbRateMs !== null
                       ? liveEnvelope.climbRateMs.toFixed(2)
                       : "—"}{" "}
-                    <span className="text-xs font-normal text-[#A1A1AA]">
+                    <span className="text-xs font-normal text-secondary">
                       m/s
                     </span>
                   </div>
-                  <div className="telemetry-num text-[10px] text-[#71717A]">
+                  <div className="telemetry-num text-[10px] text-muted">
                     Excess thrust at V<sub>cruise</sub>
                   </div>
                 </div>
 
-                <div className="rounded-[4px] border border-[#222226] bg-[#141417] px-3 py-2">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                <div className="rounded-[4px] border border-hairline bg-elevated px-3 py-2">
+                  <div className="text-[10px] font-medium uppercase tracking-wider text-secondary">
                     Takeoff Roll
                   </div>
-                  <div className="telemetry-num mt-0.5 text-base font-bold text-[#FAFAFA]">
+                  <div className="telemetry-num mt-0.5 text-base font-bold text-primary">
                     {liveEnvelope.takeoffRollM !== null
                       ? liveEnvelope.takeoffRollM.toFixed(1)
                       : "—"}{" "}
-                    <span className="text-xs font-normal text-[#A1A1AA]">
+                    <span className="text-xs font-normal text-secondary">
                       m
                     </span>
                   </div>
-                  <div className="telemetry-num text-[10px] text-[#71717A]">
+                  <div className="telemetry-num text-[10px] text-muted">
                     {liveEnvelope.runwayLabel} μ=
                     {liveEnvelope.rollingFrictionMu.toFixed(2)} · 1.15× V
                     <sub>stall</sub>
@@ -1596,23 +1595,23 @@ export function Aircraft3DStudio({
           {/* Interactive Live CG & Static Margin Slider */}
           <section
             aria-labelledby={cgSliderId}
-            className="rounded-md border border-[#222226] bg-[#09090B] p-3"
+            className="rounded-md border border-hairline bg-panel p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <label
                   id={cgSliderId}
                   htmlFor={`${cgSliderId}-input`}
-                  className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]"
+                  className="text-xs font-semibold uppercase tracking-wider text-primary"
                 >
                   Interactive CG &amp; Static Margin
                 </label>
-                <span className="telemetry-num rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-0.5 text-[11px] text-[#FAFAFA]">
+                <span className="telemetry-num rounded-[4px] border border-line bg-elevated px-2 py-0.5 text-[11px] text-primary">
                   CG {liveCgPctMac.toFixed(1)}% MAC ({liveCgXM.toFixed(3)} m)
                 </span>
-                <span className="telemetry-num text-[11px] text-[#A1A1AA]">
+                <span className="telemetry-num text-[11px] text-secondary">
                   → SM{" "}
-                  <strong className="text-[#FAFAFA]">
+                  <strong className="text-primary">
                     {liveStaticMarginPct.toFixed(1)}%
                   </strong>
                 </span>
@@ -1627,7 +1626,7 @@ export function Aircraft3DStudio({
                 type="button"
                 disabled={!isCgAdjusted}
                 onClick={() => setLiveCgPctMac(solvedCgPctMac)}
-                className="inline-flex items-center gap-1 rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-[4px] border border-line bg-elevated px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition hover:border-[#4c6176] hover:bg-[#202e3d] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 <span>Reset CG ({solvedCgPctMac.toFixed(0)}%)</span>
@@ -1635,7 +1634,7 @@ export function Aircraft3DStudio({
             </div>
 
             <div className="mt-2.5 flex items-center gap-3">
-              <span className="telemetry-num shrink-0 text-[10px] text-[#71717A]">
+              <span className="telemetry-num shrink-0 text-[10px] text-muted">
                 15% Fwd
               </span>
               <input
@@ -1646,9 +1645,9 @@ export function Aircraft3DStudio({
                 step={0.5}
                 value={liveCgPctMac}
                 onChange={(e) => setLiveCgPctMac(parseFloat(e.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-[4px] bg-[#27272A] accent-[#FAFAFA]"
+                className="h-1.5 w-full cursor-pointer appearance-none rounded-[4px] bg-line accent-primary"
               />
-              <span className="telemetry-num shrink-0 text-[10px] text-[#71717A]">
+              <span className="telemetry-num shrink-0 text-[10px] text-muted">
                 40% Aft
               </span>
             </div>
@@ -1660,15 +1659,15 @@ export function Aircraft3DStudio({
           )}
 
           {/* 1. Interactive 3D Aircraft Viewport + Staggered Top 3 Matched Airfoils */}
-          <div className="rounded-md border border-[#222226] bg-[#09090B] p-3">
+          <div className="rounded-md border border-hairline bg-panel p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Box className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+                <Box className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">
                   3D VLM Viewport · {data.airfoil_selected.toUpperCase()} +{" "}
                   {data.tail_airfoil.toUpperCase()}
                 </h3>
-                <span className="telemetry-num hidden text-[11px] text-[#71717A] sm:inline">
+                <span className="telemetry-num hidden text-[11px] text-muted sm:inline">
                   Span {data.sizing.wingspan_cm.toFixed(0)}cm · MAC{" "}
                   {(data.sizing.mac_m * 100).toFixed(1)}cm · Tail Arm{" "}
                   {(data.sizing.tail_arm_m * 100).toFixed(1)}cm
@@ -1679,7 +1678,7 @@ export function Aircraft3DStudio({
                 ariaLabel="Top matched database airfoils"
                 className="flex flex-wrap items-center gap-1.5"
               >
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
                   Top 3 Match:
                 </span>
                 {data.top_airfoil_candidates.slice(0, 3).map((afName, idx) => {
@@ -1692,12 +1691,12 @@ export function Aircraft3DStudio({
                         onClick={() => onInspectAirfoil?.(afName)}
                         className={`inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 font-mono text-[10px] transition ${
                           isActive
-                            ? "border-[#FAFAFA]/60 bg-[#1C1C21] text-[#FFFFFF]"
-                            : "border-[#27272A] bg-[#141417] text-[#A1A1AA] hover:border-[#3F3F46] hover:bg-[#1E1E22] hover:text-[#FAFAFA]"
+                            ? "border-primary/60 bg-[#22303e] text-[#FFFFFF]"
+                            : "border-line bg-elevated text-secondary hover:border-[#4c6176] hover:bg-[#202e3d] hover:text-primary"
                         }`}
                         title={`Inspect ${afName.toUpperCase()} geometry and 2D polars`}
                       >
-                        <span className="text-[#71717A]">#{idx + 1}</span>
+                        <span className="text-muted">#{idx + 1}</span>
                         <span>{afName.toUpperCase()}</span>
                       </button>
                     </StaggerItem>
@@ -1719,29 +1718,29 @@ export function Aircraft3DStudio({
                   xanchor: "left",
                   x: 0,
                   bgcolor: "rgba(0,0,0,0)",
-                  font: { color: "#A1A1AA", size: 10 },
+                  font: { color: "#b0bfd0", size: 10 },
                 },
                 scene: {
-                  bgcolor: "#09090B",
+                  bgcolor: "#101720",
                   aspectmode: "data",
                   camera: { eye: { x: 1.5, y: 1.5, z: 0.85 } },
                   xaxis: {
                     title: { text: "X (m)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
-                    color: "#A1A1AA",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
+                    color: "#b0bfd0",
                   },
                   yaxis: {
                     title: { text: "Y (m)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
-                    color: "#A1A1AA",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
+                    color: "#b0bfd0",
                   },
                   zaxis: {
                     title: { text: "Z (m)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
-                    color: "#A1A1AA",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
+                    color: "#b0bfd0",
                   },
                 },
               }}
@@ -1750,12 +1749,12 @@ export function Aircraft3DStudio({
 
           {/* 2. Spanwise Lift Distribution & 3D VLM Polar */}
           <div className="grid gap-3.5 xl:grid-cols-2">
-            <div className="rounded-md border border-[#222226] bg-[#09090B] p-3">
+            <div className="rounded-md border border-hairline bg-panel p-3">
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">
                   Spanwise Lift Distribution (Half-Span)
                 </h3>
-                <span className="rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-0.5 font-mono text-[10px] text-[#A1A1AA]">
+                <span className="rounded-[4px] border border-line bg-elevated px-2 py-0.5 font-mono text-[10px] text-secondary">
                   {data.aero_3d.tip_stall_risk}
                 </span>
               </div>
@@ -1765,24 +1764,24 @@ export function Aircraft3DStudio({
                 layout={{
                   xaxis: {
                     title: { text: "Half-Span Station y (m)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
                   },
                   yaxis: {
                     title: { text: "Section C_l(y)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
                   },
                 }}
               />
             </div>
 
-            <div className="rounded-md border border-[#222226] bg-[#09090B] p-3">
+            <div className="rounded-md border border-hairline bg-panel p-3">
               <div className="mb-1.5 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">
                   3D Aircraft VLM Polar (α ∈ [-4°, 14°])
                 </h3>
-                <span className="telemetry-num text-[10px] text-[#71717A]">
+                <span className="telemetry-num text-[10px] text-muted">
                   CL &amp; L/D Sweep
                 </span>
               </div>
@@ -1792,13 +1791,13 @@ export function Aircraft3DStudio({
                 layout={{
                   xaxis: {
                     title: { text: "α (deg)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
                   },
                   yaxis: {
                     title: { text: "3D C_L" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
                   },
                   yaxis2: {
                     title: { text: "3D L/D" },
@@ -1812,9 +1811,9 @@ export function Aircraft3DStudio({
           </div>
         </>
       ) : (
-        <div className="rounded-md border border-dashed border-[#27272A] bg-[#09090B] p-10 text-center text-xs text-[#71717A]">
+        <div className="rounded-md border border-dashed border-line bg-panel p-10 text-center text-xs text-muted">
           Configure the Mission Brief above and click{" "}
-          <strong className="font-mono text-[#FAFAFA]">Synthesize &amp; Run 3D VLM</strong>{" "}
+          <strong className="font-mono text-primary">Run 3D VLM</strong>{" "}
           (or ask the Co-pilot) to solve AeroSandbox 3D VLM polars, static margin,
           and export XFLR5 XML bundles.
         </div>
@@ -1823,34 +1822,34 @@ export function Aircraft3DStudio({
       {/* Explicit Model Limitations Disclosure */}
       <aside
         aria-label="Model Limitations"
-        className="rounded-md border border-[#222226] bg-[#09090B] px-3.5 py-3 text-[11px] leading-relaxed text-[#A1A1AA]"
+        className="rounded-md border border-hairline bg-panel px-3.5 py-3 text-[11px] leading-relaxed text-secondary"
       >
         <div className="mb-1.5 flex items-center gap-2">
-          <Info className="h-3.5 w-3.5 shrink-0 text-[#71717A]" aria-hidden="true" />
+          <Info className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#E4E4E7]">
             Model Limitations (Conceptual Design Only)
           </span>
         </div>
-        <p className="text-[#A1A1AA]">
+        <p className="text-secondary">
           AeroCopilot computes aerodynamic and performance metrics for{" "}
           <strong className="font-medium text-[#E4E4E7]">
             conceptual aircraft sizing and trade studies only
           </strong>{" "}
           (not structural design or flight certification):
         </p>
-        <ul className="mt-1.5 space-y-1 text-[#71717A]">
+        <ul className="mt-1.5 space-y-1 text-muted">
           <li>
-            • <span className="text-[#A1A1AA]">Inviscid Thin-Surface VLM:</span>{" "}
+            • <span className="text-secondary">Inviscid Thin-Surface VLM:</span>{" "}
             AeroSandbox Vortex Lattice Method omits fuselage parasitic/interference drag,
             wing-body fairings, and 3D boundary-layer flow separation.
           </li>
           <li>
-            • <span className="text-[#A1A1AA]">2D Stall &amp; Drag Approximation:</span>{" "}
+            • <span className="text-secondary">2D Stall &amp; Drag Approximation:</span>{" "}
             Stall onset and section profile drag are interpolated from 2D NeuralFoil polars at
             MAC Reynolds number without 3D cross-flow separation or compressibility effects.
           </li>
           <li>
-            • <span className="text-[#A1A1AA]">1st-Order Performance Models:</span>{" "}
+            • <span className="text-secondary">1st-Order Performance Models:</span>{" "}
             Ground takeoff roll, climb rate, and LiPo endurance use analytical quasi-steady
             models (fixed rolling lift/μ, constant drivetrain efficiency, and 80% usable capacity).
           </li>
