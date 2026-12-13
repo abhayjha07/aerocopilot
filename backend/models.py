@@ -129,6 +129,8 @@ class PolarAnalysisResponse(BaseModel):
 class WingSizingRequest(BaseModel):
     """Input geometry and mission parameters for RC wing sizing."""
 
+    model_config = {"allow_inf_nan": False}
+
     mtow_kg: float = Field(..., gt=0, description="Maximum takeoff weight in kilograms")
     wingspan_cm: float = Field(..., gt=0, description="Wingspan in centimeters")
     chord_cm: float = Field(..., gt=0, description="Mean aerodynamic chord in centimeters")
@@ -202,6 +204,8 @@ class Synthesize3DRequest(BaseModel):
             "sae_aero_regular, fpv_mapping_uav, or stol_utility"
         ),
     )
+    model_config = {"allow_inf_nan": False}
+
     mtow_kg: float = Field(..., gt=0, description="Maximum takeoff weight in kg")
     max_wingspan_cm: float = Field(..., gt=20, description="Maximum wingspan constraint in cm")
     cruise_speed_ms: float = Field(..., gt=2, description="Design cruise airspeed in m/s")
