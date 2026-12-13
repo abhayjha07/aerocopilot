@@ -189,8 +189,7 @@ S = \frac{2mg}{\rho V_{\mathrm{stall}}^2 C_{L,\max}}
 
 Here $m$ is mass in kg and $g$ is gravitational acceleration in m/s². The rectangular calculator starts from span $b$ and chord $c$, uses $S=bc$, and solves for stall speed instead. The displayed wing loading is **mass per area**. The factor of 10 converts kg/m² to g/dm².
 
-<details>
-<summary><strong>Finite-wing solution</strong> · Span constraint, taper, drag and stability</summary>
+### Finite-wing solution and stability
 
 The mission preset supplies a target aspect ratio. The span limit can force a shorter wing. With taper ratio $\lambda$, the reference trapezoid has these dimensions.
 
@@ -209,8 +208,6 @@ SM_{\%} = 100\,\frac{x_{\mathrm{NP}} - x_{\mathrm{CG}}}{\bar{c}}
 ```
 
 NeuralFoil supplies the wing profile term at the mean aerodynamic chord Reynolds number. An area-based allowance estimates other parasitic drag. Static margin measures the distance from the centre of gravity to the neutral point as a percentage of mean aerodynamic chord $\bar{c}$. The [guardrails](backend/guardrails.py) apply a nominal band of 8–20% of mean aerodynamic chord, so a larger margin does not always mean a better design.
-
-</details>
 
 ## AI assistance
 
