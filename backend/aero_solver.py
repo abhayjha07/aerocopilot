@@ -407,10 +407,7 @@ def _compute_zero_lift_alpha(
         return None
 
     exact_zero = np.where(np.isclose(cls, 0.0, atol=1e-7))[0]
-    if len(exact_zero) > 0:
-        return round(float(alphas[exact_zero[0]]), 4)
-
-    crossings: list[float] = []
+    crossings = [float(alphas[i]) for i in exact_zero]
     for idx in range(len(cls) - 1):
         c0, c1 = float(cls[idx]), float(cls[idx + 1])
         if (c0 < 0.0 < c1) or (c0 > 0.0 > c1):
@@ -433,6 +430,8 @@ def run_polar_analysis(
     step: float = 0.5,
 ) -> dict[str, Any]:
     """Run deterministic NeuralFoil polar sweep for a DB or dynamic NACA airfoil."""
+    if not all(math.isfinite(x) for x in (reynolds, alpha_min, alpha_max, step)):
+        raise ValueError("Polar inputs must be finite.")
     if reynolds <= 0:
         raise ValueError("reynolds must be positive.")
     if step <= 0:
@@ -440,14 +439,17 @@ def run_polar_analysis(
     if alpha_min >= alpha_max:
         raise ValueError("alpha_min must be strictly less than alpha_max.")
 
+    if step < 0.0001 or (alpha_max - alpha_min) / step >= 10000:
+        raise ValueError("Use a step of at least 0.0001° and at most 10,000 samples.")
+
     record = load_airfoil_record(airfoil_name)
     canonical_name = record["name"]
     cache_key = (
         canonical_name,
-        round(float(reynolds), 2),
-        round(float(alpha_min), 4),
-        round(float(alpha_max), 4),
-        round(float(step), 4),
+        float(reynolds),
+        float(alpha_min),
+        float(alpha_max),
+        float(step),
     )
     with _polar_cache_lock:
         cached = _POLAR_CACHE.get(cache_key)
@@ -471,8 +473,12 @@ def run_polar_analysis(
     cd_arr = np.asarray(aero["CD"], dtype=float).reshape(-1)
     cm_arr = np.asarray(aero["CM"], dtype=float).reshape(-1)
 
-    safe_cd = np.where(np.abs(cd_arr) > 1e-9, cd_arr, np.nan)
-    cl_cd_arr = cl_arr / safe_cd
+    if any(arr.size != alphas.size or not np.isfinite(arr).all()
+           for arr in (cl_arr, cd_arr, cm_arr)) or (cd_arr <= 0).any():
+        raise ValueError("Incomplete or invalid polar coefficients. Check the sweep conditions.")
+    cl_cd_arr = cl_arr / cd_arr
+    if not np.isfinite(cl_cd_arr).all():
+        raise ValueError("Undefined lift-to-drag ratio.")
 
     max_cl_idx = int(np.argmax(cl_arr))
     max_ld_idx = int(np.nanargmax(cl_cd_arr))
@@ -499,7 +505,7 @@ def run_polar_analysis(
         "cl": [round(float(val), 6) for val in cl_arr],
         "cd": [round(float(val), 6) for val in cd_arr],
         "cm": [round(float(val), 6) for val in cm_arr],
-        "cl_cd": [round(float(val), 6) if np.isfinite(val) else 0.0 for val in cl_cd_arr],
+        "cl_cd": [round(float(val), 6) for val in cl_cd_arr],
         "analysis_confidence": confidence_list,
         "summary": summary,
     }
@@ -530,6 +536,8 @@ def calculate_wing_sizing(
     cruise_speed_ms: float,
 ) -> dict[str, Any]:
     """Compute deterministic RC wing sizing, Reynolds number, stall speed, and motor thrust."""
+    if not all(math.isfinite(v) for v in (mtow_kg, wingspan_cm, chord_cm, cruise_speed_ms)):
+        raise ValueError("Wing sizing inputs must be finite.")
     if mtow_kg <= 0 or wingspan_cm <= 0 or chord_cm <= 0 or cruise_speed_ms <= 0:
         raise ValueError("All wing sizing inputs must be strictly positive.")
 

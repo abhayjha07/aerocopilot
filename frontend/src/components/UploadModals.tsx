@@ -113,16 +113,16 @@ export function UploadAirfoilModal({
       ref={dialogRef}
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="m-auto w-full max-w-md rounded-md border border-[#27272A] bg-[#09090B] p-0 text-[#FAFAFA]"
+      className="m-auto w-full max-w-md rounded-md border border-line bg-panel p-0 text-primary"
     >
-      <div className="flex items-center justify-between border-b border-[#222226] bg-[#0C0C0E] px-5 py-3.5">
-        <h2 id={titleId} className="text-sm font-semibold text-[#FAFAFA]">
+      <div className="flex items-center justify-between border-b border-hairline bg-base px-5 py-3.5">
+        <h2 id={titleId} className="text-sm font-semibold text-primary">
           Upload Custom .dat Airfoil
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-[#71717A] transition hover:bg-[#1E1E22] hover:text-[#FAFAFA]"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-muted transition hover:bg-[#202e3d] hover:text-primary"
           aria-label="Close upload airfoil dialog"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -130,9 +130,9 @@ export function UploadAirfoilModal({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 p-5">
-        <p className="text-xs leading-relaxed text-[#A1A1AA]">
+        <p className="text-xs leading-relaxed text-secondary">
           Upload any Selig or Lednicer{" "}
-          <code className="rounded-[4px] border border-[#27272A] bg-[#141417] px-1 py-0.5 font-mono text-[#FAFAFA]">
+          <code className="rounded-[4px] border border-line bg-elevated px-1 py-0.5 font-mono text-primary">
             .dat
           </code>{" "}
           coordinate file exported from XFLR5 or UIUC. AeroCopilot normalizes
@@ -143,7 +143,7 @@ export function UploadAirfoilModal({
         <div>
           <label
             htmlFor="airfoil-file-input"
-            className="mb-1.5 block text-xs font-medium text-[#A1A1AA]"
+            className="mb-1.5 block text-xs font-medium text-secondary"
           >
             Airfoil Coordinate File (.dat)
           </label>
@@ -153,14 +153,14 @@ export function UploadAirfoilModal({
             accept=".dat,.txt"
             autoFocus
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="block w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-2 text-xs text-[#E4E4E7] file:mr-3 file:rounded-[4px] file:border file:border-[#32323A] file:bg-[#1E1E22] file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-[#FAFAFA] hover:file:bg-[#27272A]"
+            className="block w-full rounded-[4px] border border-line bg-elevated px-3 py-2 text-xs text-[#E4E4E7] file:mr-3 file:rounded-[4px] file:border file:border-[#405367] file:bg-[#202e3d] file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-primary hover:file:bg-line"
           />
         </div>
 
         <div>
           <label
             htmlFor="airfoil-name-input"
-            className="mb-1.5 block text-xs font-medium text-[#A1A1AA]"
+            className="mb-1.5 block text-xs font-medium text-secondary"
           >
             Canonical Airfoil Name (optional)
           </label>
@@ -170,14 +170,14 @@ export function UploadAirfoilModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., custom_glider_v2 (defaults to filename)"
-            className="w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-2 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#3F3F46] focus:outline-none"
+            className="w-full rounded-[4px] border border-line bg-elevated px-3 py-2 font-mono text-xs text-primary placeholder:text-muted focus:border-[#4c6176] focus:outline-none"
           />
         </div>
 
         <div>
           <label
             htmlFor="airfoil-desc-input"
-            className="mb-1.5 block text-xs font-medium text-[#A1A1AA]"
+            className="mb-1.5 block text-xs font-medium text-secondary"
           >
             Notes / Description (optional)
           </label>
@@ -187,7 +187,7 @@ export function UploadAirfoilModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="e.g., Modified thermal section with 2.8% camber"
-            className="w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-2 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#3F3F46] focus:outline-none"
+            className="w-full rounded-[4px] border border-line bg-elevated px-3 py-2 text-xs text-primary placeholder:text-muted focus:border-[#4c6176] focus:outline-none"
           />
         </div>
 
@@ -214,14 +214,14 @@ export function UploadAirfoilModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#1E1E22]"
+            className="rounded-[4px] border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#4c6176] hover:bg-[#202e3d]"
           >
             Close
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#000000] transition hover:bg-zinc-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:bg-cyan-200 disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             {submitting ? "Uploading..." : "Upload & Normalize"}
@@ -277,16 +277,16 @@ export function IngestKnowledgeModal({
       ref={dialogRef}
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="m-auto w-full max-w-md rounded-md border border-[#27272A] bg-[#09090B] p-0 text-[#FAFAFA]"
+      className="m-auto w-full max-w-md rounded-md border border-line bg-panel p-0 text-primary"
     >
-      <div className="flex items-center justify-between border-b border-[#222226] bg-[#0C0C0E] px-5 py-3.5">
-        <h2 id={titleId} className="text-sm font-semibold text-[#FAFAFA]">
+      <div className="flex items-center justify-between border-b border-hairline bg-base px-5 py-3.5">
+        <h2 id={titleId} className="text-sm font-semibold text-primary">
           Ingest Aerodynamics Knowledge Doc
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-[#71717A] transition hover:bg-[#1E1E22] hover:text-[#FAFAFA]"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-muted transition hover:bg-[#202e3d] hover:text-primary"
           aria-label="Close ingest knowledge dialog"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -294,29 +294,29 @@ export function IngestKnowledgeModal({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 p-5">
-        <p className="text-xs leading-relaxed text-[#A1A1AA]">
+        <p className="text-xs leading-relaxed text-secondary">
           Upload{" "}
-          <code className="rounded-[4px] border border-[#27272A] bg-[#141417] px-1 py-0.5 font-mono text-[#FAFAFA]">
+          <code className="rounded-[4px] border border-line bg-elevated px-1 py-0.5 font-mono text-primary">
             .pdf
           </code>
           ,{" "}
-          <code className="rounded-[4px] border border-[#27272A] bg-[#141417] px-1 py-0.5 font-mono text-[#FAFAFA]">
+          <code className="rounded-[4px] border border-line bg-elevated px-1 py-0.5 font-mono text-primary">
             .md
           </code>
           , or{" "}
-          <code className="rounded-[4px] border border-[#27272A] bg-[#141417] px-1 py-0.5 font-mono text-[#FAFAFA]">
+          <code className="rounded-[4px] border border-line bg-elevated px-1 py-0.5 font-mono text-primary">
             .txt
           </code>{" "}
           textbooks, papers, or design notes. Documents are chunked, embedded
           locally with{" "}
-          <span className="font-mono text-[#FAFAFA]">BAAI/bge-base-en-v1.5</span>,
+          <span className="font-mono text-primary">BAAI/bge-base-en-v1.5</span>,
           and indexed for Hybrid RAG search.
         </p>
 
         <div>
           <label
             htmlFor="knowledge-file-input"
-            className="mb-1.5 block text-xs font-medium text-[#A1A1AA]"
+            className="mb-1.5 block text-xs font-medium text-secondary"
           >
             Document (.pdf, .md, .txt)
           </label>
@@ -326,7 +326,7 @@ export function IngestKnowledgeModal({
             accept=".pdf,.md,.txt"
             autoFocus
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="block w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-2 text-xs text-[#E4E4E7] file:mr-3 file:rounded-[4px] file:border file:border-[#32323A] file:bg-[#1E1E22] file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-[#FAFAFA] hover:file:bg-[#27272A]"
+            className="block w-full rounded-[4px] border border-line bg-elevated px-3 py-2 text-xs text-[#E4E4E7] file:mr-3 file:rounded-[4px] file:border file:border-[#405367] file:bg-[#202e3d] file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-primary hover:file:bg-line"
           />
         </div>
 
@@ -352,14 +352,14 @@ export function IngestKnowledgeModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#1E1E22]"
+            className="rounded-[4px] border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-[#E4E4E7] transition hover:border-[#4c6176] hover:bg-[#202e3d]"
           >
             Close
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#000000] transition hover:bg-zinc-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:bg-cyan-200 disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             {submitting ? "Embedding..." : "Embed & Store"}

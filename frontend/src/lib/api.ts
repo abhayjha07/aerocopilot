@@ -14,19 +14,28 @@ import type {
 } from "./types";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  "http://localhost:8000";
+
+async function requestError(resp: Response) {
+  const fallback =
+    resp.status >= 500
+      ? "Service unavailable. Check the API and provider configuration."
+      : "Request failed (" + resp.status + ")";
+  if (resp.status >= 500) return fallback;
+  const json = await resp.json().catch(() => null);
+  if (Array.isArray(json?.detail))
+    return json.detail
+      .map((e: { msg?: string; loc?: string[] }) =>
+        [e.loc?.at(-1), e.msg].join(" · "),
+      )
+      .join(", ");
+  return typeof json?.detail === "string" ? json.detail : fallback;
+}
 
 async function handleResponse<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
-    let detail = `HTTP ${resp.status}`;
-    try {
-      const json = (await resp.json()) as { detail?: string };
-      if (json.detail) detail = json.detail;
-    } catch {
-      const text = await resp.text();
-      if (text) detail = text;
-    }
-    throw new Error(detail);
+    throw new Error(await requestError(resp));
   }
   return (await resp.json()) as T;
 }
@@ -36,7 +45,9 @@ export async function fetchHealth(): Promise<HealthResponse> {
   return handleResponse<HealthResponse>(resp);
 }
 
-export async function fetchAirfoilsList(limit = 3000): Promise<AirfoilSummary[]> {
+export async function fetchAirfoilsList(
+  limit = 3000,
+): Promise<AirfoilSummary[]> {
   const resp = await fetch(`${API_BASE}/api/airfoils?limit=${limit}`, {
     cache: "no-store",
   });
@@ -46,20 +57,20 @@ export async function fetchAirfoilsList(limit = 3000): Promise<AirfoilSummary[]>
 export async function fetchAirfoilDetail(name: string): Promise<AirfoilDetail> {
   const resp = await fetch(
     `${API_BASE}/api/airfoils/${encodeURIComponent(name.trim())}`,
-    { cache: "no-store" }
+    { cache: "no-store" },
   );
   return handleResponse<AirfoilDetail>(resp);
 }
 
 export async function fetchAirfoilPolar(
   name: string,
-  reynolds: number
+  reynolds: number,
 ): Promise<PolarData> {
   const resp = await fetch(
     `${API_BASE}/api/polar/${encodeURIComponent(name.trim())}?reynolds=${encodeURIComponent(
-      String(reynolds)
+      String(reynolds),
     )}`,
-    { cache: "no-store" }
+    { cache: "no-store" },
   );
   return handleResponse<PolarData>(resp);
 }
@@ -81,7 +92,7 @@ export async function calculateWingSizingApi(params: {
 export async function uploadAirfoilDat(
   file: File,
   name?: string,
-  description?: string
+  description?: string,
 ): Promise<AirfoilSummary> {
   const form = new FormData();
   form.append("file", file);
@@ -109,7 +120,7 @@ export async function ingestKnowledgeDoc(file: File): Promise<IngestResponse> {
 export async function sendChatMessage(
   message: string,
   history: { role: "user" | "assistant"; content: string }[],
-  provider: LLMProviderPreference = "auto"
+  provider: LLMProviderPreference = "auto",
 ): Promise<ChatResponse> {
   const resp = await fetch(`${API_BASE}/api/chat`, {
     method: "POST",
@@ -120,7 +131,7 @@ export async function sendChatMessage(
 }
 
 export async function synthesize3DAircraft(
-  params: Synthesize3DInput
+  params: Synthesize3DInput,
 ): Promise<Aircraft3DData> {
   const resp = await fetch(`${API_BASE}/api/design/synthesize-3d`, {
     method: "POST",
@@ -131,7 +142,7 @@ export async function synthesize3DAircraft(
 }
 
 export async function runTradeStudy(
-  payload: TradeStudyRequest
+  payload: TradeStudyRequest,
 ): Promise<TradeStudyResponse> {
   const resp = await fetch(`${API_BASE}/api/design/trade-study`, {
     method: "POST",
@@ -144,7 +155,7 @@ export async function runTradeStudy(
 async function downloadBinaryPost(
   endpoint: string,
   payload: unknown,
-  fallbackFilename: string
+  fallbackFilename: string,
 ): Promise<{ blob: Blob; filename: string }> {
   const resp = await fetch(`${API_BASE}${endpoint}`, {
     method: "POST",
@@ -152,14 +163,7 @@ async function downloadBinaryPost(
     body: JSON.stringify(payload),
   });
   if (!resp.ok) {
-    let detail = `HTTP ${resp.status}`;
-    try {
-      const j = (await resp.json()) as { detail?: string };
-      if (j.detail) detail = j.detail;
-    } catch {
-      // ignore parse fallback
-    }
-    throw new Error(detail);
+    throw new Error(await requestError(resp));
   }
   const cdHeader = resp.headers.get("Content-Disposition") ?? "";
   const match = cdHeader.match(/filename="?([^"]+)"?/i);
@@ -169,30 +173,30 @@ async function downloadBinaryPost(
 }
 
 export async function exportXflr5Bundle(
-  params: Synthesize3DInput
+  params: Synthesize3DInput,
 ): Promise<{ blob: Blob; filename: string }> {
   return downloadBinaryPost(
     "/api/design/export-xflr5",
     params,
-    `aerocopilot_${params.mission_type}_xflr5.zip`
+    `aerocopilot_${params.mission_type}_xflr5.zip`,
   );
 }
 
 export async function exportReportPdf(
-  payload: Synthesize3DInput | Aircraft3DData
+  payload: Synthesize3DInput | Aircraft3DData,
 ): Promise<{ blob: Blob; filename: string }> {
   const mission = payload.mission_type || "aircraft";
   return downloadBinaryPost(
     "/api/design/export-report",
     payload,
-    `AeroCopilot_${mission}_Report.pdf`
+    `AeroCopilot_${mission}_Report.pdf`,
   );
 }
 
 export function buildSeligDatContent(airfoil: AirfoilDetail): string {
   const header = `${airfoil.name.toUpperCase()} (Normalized by AeroCopilot)`;
   const rows = (airfoil.coordinates || []).map(
-    ([x, y]) => `  ${Number(x).toFixed(6)}  ${Number(y).toFixed(6)}`
+    ([x, y]) => `  ${Number(x).toFixed(6)}  ${Number(y).toFixed(6)}`,
   );
   return [header, ...rows, ""].join("\n");
 }

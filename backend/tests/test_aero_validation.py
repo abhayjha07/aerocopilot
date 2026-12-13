@@ -236,3 +236,41 @@ def test_all_seven_mission_presets_api_valid(preset_payload: dict[str, Any]) -> 
     assert aero["cd_induced"] > 0.0
     assert aero["dcm_dalpha_per_deg"] < 0.0
     assert data["static_margin_thresholds"] == STATIC_MARGIN_THRESHOLDS
+
+
+def test_nearest_zero_lift_includes_interpolated_crossings() -> None:
+    import numpy as np
+    from aero_solver import _compute_zero_lift_alpha
+    assert _compute_zero_lift_alpha(np.array([-4., -1., 1.]), np.array([0., -1., 1.])) == 0.
+
+
+@pytest.mark.parametrize("invalid", [math.inf, math.nan, -math.inf])
+def test_finite_inputs(invalid: float) -> None:
+    from aero_solver import calculate_wing_sizing
+    with pytest.raises(ValueError):
+        calculate_wing_sizing(invalid, 200, 26, 14)
+    with pytest.raises(ValueError):
+        run_polar_analysis("unused", invalid)
+
+
+def test_oversized_sweep_rejected_before_lookup() -> None:
+    with pytest.raises(ValueError, match="samples"):
+        run_polar_analysis("unused", 250000, step=0.0001)
+
+
+def test_invalid_drag_not_reported_as_zero_efficiency(monkeypatch: pytest.MonkeyPatch) -> None:
+    import aero_solver as solver
+    monkeypatch.setattr(solver, "load_airfoil_record", lambda _: {"name": "fixture", "coordinates": []})
+    monkeypatch.setattr(solver.nf, "get_aero_from_coordinates",
+                        lambda **kwargs: {"CL": [1, 2], "CD": [0, 1], "CM": [0, 0]})
+    with pytest.raises(ValueError, match="coefficients"):
+        run_polar_analysis("fixture", 250000, 0, 1, 1)
+
+
+def test_report_plots_only_paired_solver_samples() -> None:
+    from report_generator import _polar_figure
+    from reportlab.graphics.shapes import Circle
+    polar = {"alpha": [-2, 0, 2], "cl": [-0.1, 0.2, 0.4], "ld": [-2, 4, 5]}
+    chart = _polar_figure(polar, 480)
+    assert chart and sum(isinstance(v, Circle) for v in chart.contents) == 6
+    assert _polar_figure({**polar, "ld": [1]}, 480) is None

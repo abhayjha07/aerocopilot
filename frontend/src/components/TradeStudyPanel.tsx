@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { Orbit } from "./Orbit";
 import { PlotlyChart } from "./PlotlyChart";
 import type {
   Aircraft3DData,
@@ -53,7 +54,14 @@ interface TradeStudyPanelProps {
 
 type DeltaSentiment = "good" | "bad" | "neutral";
 
+function percent(a?: number, b?: number) {
+  if (a == null || b == null) return null;
+  if (a === 0) return "—";
+  const delta = ((b - a) / Math.abs(a)) * 100;
+  return Number.isFinite(delta) ? formatSigned(delta, 1, "%") : "—";
+}
 interface MetricRowConfig {
+  relative: string | null;
   id: string;
   label: string;
   valA: string;
@@ -69,7 +77,7 @@ function badgeClassesForSentiment(sentiment: DeltaSentiment): string {
   if (sentiment === "bad") {
     return "border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]";
   }
-  return "border border-[#27272A] bg-[#141417] text-[#A1A1AA]";
+  return "border border-line bg-elevated text-secondary";
 }
 
 function formatSigned(val: number, decimals: number, unit = ""): string {
@@ -100,7 +108,15 @@ export function TradeStudyPanel({
   const labelB = tradeResult?.label_b ?? (variantB.label || "Variant B");
 
   const airfoilOptions = useMemo(() => {
-    const quick = ["goe506", "e423", "s1223", "s3021", "naca2412", "naca4412", "naca0015"];
+    const quick = [
+      "goe506",
+      "e423",
+      "s1223",
+      "s3021",
+      "naca2412",
+      "naca4412",
+      "naca0015",
+    ];
     const seen = new Set<string>(quick);
     const ordered = [...quick];
     for (const af of airfoilsCatalog.slice(0, 300)) {
@@ -123,8 +139,8 @@ export function TradeStudyPanel({
         type: "scatter",
         mode: "lines+markers",
         name: `${tradeResult.label_a} (${afA})`,
-        line: { color: "#FAFAFA", width: 2.3 },
-        marker: { size: 4.5, color: "#FAFAFA" },
+        line: { color: "#51d9fa", width: 2.3 },
+        marker: { size: 4.5, color: "#51d9fa" },
       },
       {
         x: tradeResult.config_b.spanwise_distribution.map((s) => s.y_span_m),
@@ -173,6 +189,7 @@ export function TradeStudyPanel({
       {
         id: "ld",
         label: "3D Aerodynamic L/D",
+        relative: percent(a.aero_3d.ld_3d, b.aero_3d.ld_3d),
         valA: a.aero_3d.ld_3d.toFixed(2),
         valB: b.aero_3d.ld_3d.toFixed(2),
         deltaStr: formatSigned(deltas.ld_delta, 2),
@@ -181,6 +198,7 @@ export function TradeStudyPanel({
       {
         id: "cl",
         label: "3D Cruise C_L",
+        relative: percent(a.aero_3d.cl_3d, b.aero_3d.cl_3d),
         valA: a.aero_3d.cl_3d.toFixed(3),
         valB: b.aero_3d.cl_3d.toFixed(3),
         deltaStr: formatSigned(deltas.cl_delta, 3),
@@ -189,6 +207,7 @@ export function TradeStudyPanel({
       {
         id: "cd",
         label: "Total 3D C_D",
+        relative: percent(a.aero_3d.cd_total, b.aero_3d.cd_total),
         valA: a.aero_3d.cd_total.toFixed(4),
         valB: b.aero_3d.cd_total.toFixed(4),
         deltaStr: formatSigned(deltas.cd_total_delta, 4),
@@ -197,6 +216,7 @@ export function TradeStudyPanel({
       {
         id: "sm",
         label: "Static Margin (% MAC)",
+        relative: percent(smA, smB),
         valA: `${smA.toFixed(1)}%`,
         valB: `${smB.toFixed(1)}%`,
         deltaStr: formatSigned(deltas.static_margin_delta_pct, 1, "%"),
@@ -205,42 +225,50 @@ export function TradeStudyPanel({
       {
         id: "endurance",
         label: "Cruise Endurance",
-        valA: `${(envA?.endurance_min ?? 0).toFixed(1)} min`,
-        valB: `${(envB?.endurance_min ?? 0).toFixed(1)} min`,
+        relative: percent(envA?.endurance_min, envB?.endurance_min),
+        valA: envA ? `${envA.endurance_min.toFixed(1)} min` : "—",
+        valB: envB ? `${envB.endurance_min.toFixed(1)} min` : "—",
         deltaStr: formatSigned(deltas.endurance_delta_min, 1, " min"),
         sentiment: higherIsBetter(deltas.endurance_delta_min, 0.05),
       },
       {
         id: "range",
         label: "Mission Range",
-        valA: `${(envA?.range_km ?? 0).toFixed(1)} km`,
-        valB: `${(envB?.range_km ?? 0).toFixed(1)} km`,
+        relative: percent(envA?.range_km, envB?.range_km),
+        valA: envA ? `${envA.range_km.toFixed(1)} km` : "—",
+        valB: envB ? `${envB.range_km.toFixed(1)} km` : "—",
         deltaStr: formatSigned(deltas.range_delta_km, 1, " km"),
         sentiment: higherIsBetter(deltas.range_delta_km, 0.05),
       },
       {
         id: "roc",
         label: "Climb Rate (ROC)",
-        valA: `${(envA?.climb_rate_m_s ?? 0).toFixed(2)} m/s`,
-        valB: `${(envB?.climb_rate_m_s ?? 0).toFixed(2)} m/s`,
+        relative: percent(envA?.climb_rate_m_s, envB?.climb_rate_m_s),
+        valA: envA ? `${envA.climb_rate_m_s.toFixed(2)} m/s` : "—",
+        valB: envB ? `${envB.climb_rate_m_s.toFixed(2)} m/s` : "—",
         deltaStr: formatSigned(deltas.climb_rate_delta_m_s, 2, " m/s"),
         sentiment: higherIsBetter(deltas.climb_rate_delta_m_s, 0.02),
       },
       {
         id: "takeoff",
         label: "Takeoff Roll",
-        valA: `${(envA?.takeoff_roll_m ?? 0).toFixed(1)} m (μ=${(envA?.rolling_friction_mu ?? 0.04).toFixed(2)})`,
-        valB: `${(envB?.takeoff_roll_m ?? 0).toFixed(1)} m (μ=${(envB?.rolling_friction_mu ?? 0.04).toFixed(2)})`,
+        relative: percent(envA?.takeoff_roll_m, envB?.takeoff_roll_m),
+        valA: envA ? `${envA.takeoff_roll_m.toFixed(1)} m` : "—",
+        valB: envB ? `${envB.takeoff_roll_m.toFixed(1)} m` : "—",
         deltaStr: formatSigned(deltas.takeoff_roll_delta_m, 1, " m"),
         sentiment: lowerIsBetter(deltas.takeoff_roll_delta_m, 0.1),
       },
       {
         id: "wl",
         label: "Wing Loading (W/S)",
+        relative: percent(
+          a.sizing.wing_loading_g_dm2,
+          b.sizing.wing_loading_g_dm2,
+        ),
         valA: `${a.sizing.wing_loading_g_dm2.toFixed(1)} g/dm²`,
         valB: `${b.sizing.wing_loading_g_dm2.toFixed(1)} g/dm²`,
         deltaStr: formatSigned(deltas.wing_loading_delta_g_dm2, 1, " g/dm²"),
-        sentiment: lowerIsBetter(deltas.wing_loading_delta_g_dm2, 0.2),
+        sentiment: "neutral",
       },
     ];
   }, [tradeResult, deltas]);
@@ -248,27 +276,30 @@ export function TradeStudyPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-md border border-[#32323A] bg-[#09090B] p-3.5"
+      className="rounded-md border border-[#405367] bg-panel p-3.5"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222226] pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <GitCompareArrows className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+          <GitCompareArrows
+            className="h-4 w-4 text-secondary"
+            aria-hidden="true"
+          />
           <h3
             id={headingId}
-            className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]"
+            className="text-xs font-semibold uppercase tracking-wider text-primary"
           >
             Side-by-Side Mission Trade Study ({labelA} vs {labelB})
           </h3>
           {resolvedA && (
-            <span className="telemetry-num rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-0.5 text-[10px] text-[#FAFAFA]">
+            <span className="telemetry-num rounded-[4px] border border-line bg-elevated px-2 py-0.5 text-[10px] text-primary">
               A: {resolvedA.airfoil_selected.toUpperCase()} ·{" "}
               {resolvedA.inputs.mtow_kg}kg ·{" "}
               {resolvedA.sizing.wingspan_cm.toFixed(0)}cm
             </span>
           )}
           {resolvedB && (
-            <span className="telemetry-num rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-0.5 text-[10px] text-[#F59E0B]">
+            <span className="telemetry-num rounded-[4px] border border-line bg-elevated px-2 py-0.5 text-[10px] text-[#F59E0B]">
               B: {resolvedB.airfoil_selected.toUpperCase()} ·{" "}
               {resolvedB.inputs.mtow_kg}kg ·{" "}
               {resolvedB.sizing.wingspan_cm.toFixed(0)}cm
@@ -281,22 +312,25 @@ export function TradeStudyPanel({
           onClick={onClose}
           title="Collapse Trade Study panel"
           aria-label="Close Trade Study panel"
-          className="rounded-[4px] border border-[#27272A] bg-[#141417] p-1 text-[#71717A] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] hover:text-[#FAFAFA]"
+          className="rounded-[4px] border border-line bg-elevated p-1 text-muted transition hover:border-[#4c6176] hover:bg-[#202e3d] hover:text-primary"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
 
       {/* Baseline A strip + Editable Variant B Inputs */}
-      <div className="mt-3 rounded-md border border-[#222226] bg-[#0C0C0E] p-3">
+      <div className="mt-3 rounded-md border border-hairline bg-base p-3">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <ArrowRightLeft className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-            <span className="font-semibold uppercase tracking-wider text-[#FAFAFA]">
+            <ArrowRightLeft
+              className="h-3.5 w-3.5 text-secondary"
+              aria-hidden="true"
+            />
+            <span className="font-semibold uppercase tracking-wider text-primary">
               Configure Variant B
             </span>
             {baselineInput && (
-              <span className="telemetry-num text-[#71717A]">
+              <span className="telemetry-num text-muted">
                 (vs pinned {labelA}: {baselineInput.mission_type} ·{" "}
                 {baselineInput.airfoil_override ||
                   resolvedA?.airfoil_selected ||
@@ -310,7 +344,7 @@ export function TradeStudyPanel({
             type="button"
             disabled={isRunning || !baselineInput}
             onClick={onRunTradeStudy}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#000000] transition hover:bg-zinc-200 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-canvas transition hover:bg-cyan-200 disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -319,11 +353,14 @@ export function TradeStudyPanel({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+        <div
+          inert={isRunning}
+          className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5"
+        >
           <div>
             <label
               htmlFor="trade-b-airfoil"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Variant B Airfoil Override
             </label>
@@ -333,8 +370,10 @@ export function TradeStudyPanel({
               list={datalistId}
               value={variantB.airfoilOverride}
               placeholder="auto (or e.g. e423)"
-              onChange={(e) => onChangeVariantB({ airfoilOverride: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#3F3F46] focus:outline-none"
+              onChange={(e) =>
+                onChangeVariantB({ airfoilOverride: e.target.value })
+              }
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary placeholder:text-muted focus:border-[#4c6176] focus:outline-none"
             />
             <datalist id={datalistId}>
               <option value="auto">Auto-Select Optimal</option>
@@ -347,7 +386,7 @@ export function TradeStudyPanel({
           <div>
             <label
               htmlFor="trade-b-mtow"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               MTOW (kg)
             </label>
@@ -358,14 +397,14 @@ export function TradeStudyPanel({
               min="0.1"
               value={variantB.mtowKg}
               onChange={(e) => onChangeVariantB({ mtowKg: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-span"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Max Span (cm)
             </label>
@@ -376,14 +415,14 @@ export function TradeStudyPanel({
               min="25"
               value={variantB.maxSpanCm}
               onChange={(e) => onChangeVariantB({ maxSpanCm: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-taper"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Taper Ratio (λ)
             </label>
@@ -395,14 +434,14 @@ export function TradeStudyPanel({
               max="1.0"
               value={variantB.taperRatio}
               onChange={(e) => onChangeVariantB({ taperRatio: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-cruise"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Cruise (m/s)
             </label>
@@ -413,14 +452,14 @@ export function TradeStudyPanel({
               min="3"
               value={variantB.cruiseMs}
               onChange={(e) => onChangeVariantB({ cruiseMs: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-stall"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Stall (m/s)
             </label>
@@ -431,14 +470,14 @@ export function TradeStudyPanel({
               min="2"
               value={variantB.stallMs}
               onChange={(e) => onChangeVariantB({ stallMs: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-altitude"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Altitude (m ASL)
             </label>
@@ -450,22 +489,24 @@ export function TradeStudyPanel({
               max="10000"
               value={variantB.altitudeM}
               onChange={(e) => onChangeVariantB({ altitudeM: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-cells"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               LiPo Pack (S)
             </label>
             <select
               id="trade-b-cells"
               value={variantB.batteryCells}
-              onChange={(e) => onChangeVariantB({ batteryCells: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              onChange={(e) =>
+                onChangeVariantB({ batteryCells: e.target.value })
+              }
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             >
               <option value="3">3S (11.1V)</option>
               <option value="4">4S (14.8V)</option>
@@ -476,7 +517,7 @@ export function TradeStudyPanel({
           <div>
             <label
               htmlFor="trade-b-mah"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Battery (mAh)
             </label>
@@ -488,14 +529,14 @@ export function TradeStudyPanel({
               max="30000"
               value={variantB.batteryMah}
               onChange={(e) => onChangeVariantB({ batteryMah: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-eff"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Prop Eff (η)
             </label>
@@ -503,18 +544,20 @@ export function TradeStudyPanel({
               id="trade-b-eff"
               type="number"
               step="0.01"
-              min="0.1"
-              max="0.98"
+              min="0.21"
+              max="0.95"
               value={variantB.propEfficiency}
-              onChange={(e) => onChangeVariantB({ propEfficiency: e.target.value })}
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              onChange={(e) =>
+                onChangeVariantB({ propEfficiency: e.target.value })
+              }
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="trade-b-runway"
-              className="mb-1 block text-[10px] font-medium text-[#A1A1AA]"
+              className="mb-1 block text-[10px] font-medium text-secondary"
             >
               Runway Surface
             </label>
@@ -526,7 +569,7 @@ export function TradeStudyPanel({
                   runwaySurface: e.target.value as RunwaySurface,
                 })
               }
-              className="telemetry-num w-full rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-1 text-xs text-[#FAFAFA] focus:border-[#3F3F46] focus:outline-none"
+              className="telemetry-num w-full rounded-[4px] border border-line bg-elevated px-2 py-1 text-xs text-primary focus:border-[#4c6176] focus:outline-none"
             >
               <option value="paved">Paved (μ=0.04)</option>
               <option value="short_grass">Short Grass (μ=0.10)</option>
@@ -550,56 +593,62 @@ export function TradeStudyPanel({
       {/* Solved Trade Results */}
       {tradeResult && deltas && (
         <div className="mt-3 space-y-3">
-          <div className="rounded-[4px] border border-[#222226] bg-[#141417] px-3 py-2 text-xs text-[#E4E4E7]">
-            <span className="mr-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+          <div className="rounded-[4px] border border-hairline bg-elevated px-3 py-2 text-xs text-[#E4E4E7]">
+            <span className="mr-2 font-mono text-[10px] font-bold uppercase tracking-wider text-secondary">
               Trade Summary
             </span>
             <span>{tradeResult.trade_summary}</span>
           </div>
 
+          <Orbit a={tradeResult.config_a} b={tradeResult.config_b} />
           <div className="grid gap-3 xl:grid-cols-2">
             {/* Delta Comparison Matrix */}
-            <div className="overflow-x-auto rounded-md border border-[#222226] bg-[#09090B]">
+            <div className="overflow-x-auto rounded-md border border-hairline bg-panel">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#222226] bg-[#141417] font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+                  <tr className="border-b border-hairline bg-elevated font-mono text-[10px] uppercase tracking-wider text-secondary">
                     <th className="px-3 py-2">Metric</th>
-                    <th className="px-2.5 py-2 text-[#FAFAFA]">
-                      {labelA} ({tradeResult.config_a.airfoil_selected.toUpperCase()})
+                    <th className="px-2.5 py-2 text-primary">
+                      {labelA} (
+                      {tradeResult.config_a.airfoil_selected.toUpperCase()})
                     </th>
                     <th className="px-2.5 py-2 text-[#F59E0B]">
-                      {labelB} ({tradeResult.config_b.airfoil_selected.toUpperCase()})
+                      {labelB} (
+                      {tradeResult.config_b.airfoil_selected.toUpperCase()})
                     </th>
                     <th className="px-3 py-2 text-right">Delta (B − A)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#222226]">
+                <tbody className="divide-y divide-hairline">
                   {metricRows.map((row) => (
                     <tr key={row.id} className="hover:bg-[#18181B]">
-                      <td className="px-3 py-1.5 text-[11px] font-medium text-[#A1A1AA]">
+                      <td className="px-3 py-1.5 text-[11px] font-medium text-secondary">
                         {row.label}
                       </td>
-                      <td className="telemetry-num px-2.5 py-1.5 text-[11px] text-[#FAFAFA]">
+                      <td className="telemetry-num px-2.5 py-1.5 text-[11px] text-primary">
                         {row.valA}
                       </td>
-                      <td className="telemetry-num px-2.5 py-1.5 text-[11px] text-[#FAFAFA]">
+                      <td className="telemetry-num px-2.5 py-1.5 text-[11px] text-primary">
                         {row.valB}
                       </td>
                       <td className="px-3 py-1.5 text-right">
                         <span
                           className={`telemetry-num inline-block rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold ${badgeClassesForSentiment(
-                            row.sentiment
+                            row.sentiment,
                           )}`}
                         >
-                          {row.deltaStr}
+                          {row.relative === null ? "—" : row.deltaStr}
+                          {row.relative !== null && (
+                            <small className="block">{row.relative}</small>
+                          )}
                         </span>
                       </td>
                     </tr>
                   ))}
 
                   {/* Guardrail Health Row */}
-                  <tr className="bg-[#0C0C0E]">
-                    <td className="px-3 py-2 text-[11px] font-medium text-[#A1A1AA]">
+                  <tr className="bg-base">
+                    <td className="px-3 py-2 text-[11px] font-medium text-secondary">
                       Guardrail Health
                     </td>
                     <td className="telemetry-num px-2.5 py-2 text-[10px]">
@@ -616,8 +665,8 @@ export function TradeStudyPanel({
                           deltas.guardrail_counts_b.FAIL > 0
                             ? "text-[#EF4444]"
                             : deltas.guardrail_counts_b.WARN > 0
-                            ? "text-[#F59E0B]"
-                            : "text-[#10B981]"
+                              ? "text-[#F59E0B]"
+                              : "text-[#10B981]"
                         }`}
                       >
                         {deltas.guardrail_counts_b.FAIL > 0 ? (
@@ -637,9 +686,9 @@ export function TradeStudyPanel({
                           deltas.guardrail_counts_a.FAIL
                             ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]"
                             : deltas.guardrail_counts_b.FAIL >
-                              deltas.guardrail_counts_a.FAIL
-                            ? "border border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]"
-                            : "border border-[#27272A] bg-[#141417] text-[#A1A1AA]"
+                                deltas.guardrail_counts_a.FAIL
+                              ? "border border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]"
+                              : "border border-line bg-elevated text-secondary"
                         }`}
                       >
                         {deltas.guardrail_counts_b.FAIL === 0 &&
@@ -648,7 +697,7 @@ export function TradeStudyPanel({
                           ? "NOMINAL"
                           : `${
                               deltas.guardrail_counts_b.FAIL -
-                              deltas.guardrail_counts_a.FAIL >=
+                                deltas.guardrail_counts_a.FAIL >=
                               0
                                 ? "+"
                                 : ""
@@ -664,19 +713,23 @@ export function TradeStudyPanel({
             </div>
 
             {/* Overlaid Spanwise Cl Comparison Plot */}
-            <div className="rounded-md border border-[#222226] bg-[#09090B] p-2.5">
+            <div className="rounded-md border border-hairline bg-panel p-2.5">
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#FAFAFA]">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                   Overlaid Spanwise C_l(y) Distribution (A vs B)
                 </h4>
-                <span className="telemetry-num text-[10px] text-[#71717A]">
+                <span className="telemetry-num text-[10px] text-muted">
                   Tip/Root:{" "}
-                  <span className="text-[#FAFAFA]">
-                    {tradeResult.config_a.aero_3d.tip_to_root_cl_ratio.toFixed(2)}
+                  <span className="text-primary">
+                    {tradeResult.config_a.aero_3d.tip_to_root_cl_ratio.toFixed(
+                      2,
+                    )}
                   </span>{" "}
                   vs{" "}
                   <span className="text-[#F59E0B]">
-                    {tradeResult.config_b.aero_3d.tip_to_root_cl_ratio.toFixed(2)}
+                    {tradeResult.config_b.aero_3d.tip_to_root_cl_ratio.toFixed(
+                      2,
+                    )}
                   </span>
                 </span>
               </div>
@@ -686,13 +739,13 @@ export function TradeStudyPanel({
                 layout={{
                   xaxis: {
                     title: { text: "Half-Span Station y (m)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
                   },
                   yaxis: {
                     title: { text: "Local Section C_l(y)" },
-                    gridcolor: "#1C1C21",
-                    zerolinecolor: "#27272A",
+                    gridcolor: "#22303e",
+                    zerolinecolor: "#2c3a4a",
                   },
                 }}
               />

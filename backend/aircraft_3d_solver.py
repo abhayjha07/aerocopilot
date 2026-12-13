@@ -896,12 +896,12 @@ def _build_trade_summary(
     af_b = str(res_b.get("airfoil_selected", "")).upper()
     ld_a = float(res_a["aero_3d"]["ld_3d"])
     ld_delta = float(deltas["ld_delta"])
-    ld_pct = (ld_delta / ld_a * 100.0) if ld_a > 1e-6 else 0.0
+    relative = f" ({ld_delta / abs(ld_a) * 100:+.1f}%)" if ld_a else ""
 
     highlights: list[str] = []
     if abs(ld_delta) >= 0.05:
         direction = "improves" if ld_delta > 0 else "reduces"
-        highlights.append(f"{direction} 3D L/D by {ld_delta:+.2f} ({ld_pct:+.1f}%)")
+        highlights.append(f"{direction} 3D L/D by {ld_delta:+.2f}{relative}")
 
     end_delta = float(deltas["endurance_delta_min"])
     if abs(end_delta) >= 0.1:

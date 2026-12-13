@@ -35,16 +35,16 @@ import type {
   WingSizingData,
 } from "@/lib/types";
 
-const DEFAULT_LEFT_PCT = 38;
-const MIN_LEFT_PX = 320;
-const MAX_LEFT_PCT = 48;
+const DEFAULT_CHAT_PCT = 30;
+const MIN_CHAT_PX = 320;
+const MAX_CHAT_PCT = 48;
 
 function clampPct(pct: number, containerWidthPx?: number): number {
   const minPct =
     containerWidthPx && containerWidthPx > 0
-      ? Math.min(MAX_LEFT_PCT, (MIN_LEFT_PX / containerWidthPx) * 100)
+      ? Math.min(MAX_CHAT_PCT, (MIN_CHAT_PX / containerWidthPx) * 100)
       : 25;
-  return Math.min(MAX_LEFT_PCT, Math.max(minPct, pct));
+  return Math.min(MAX_CHAT_PCT, Math.max(minPct, pct));
 }
 
 function triggerBrowserDownload(blob: Blob, filename: string): void {
@@ -66,8 +66,11 @@ export default function AeroCopilotWorkbench() {
   const [activeAirfoils, setActiveAirfoils] = useState<AirfoilDetail[]>([]);
   const [activePolars, setActivePolars] = useState<PolarData[]>([]);
   const [sizingData, setSizingData] = useState<WingSizingData | null>(null);
-  const [aircraft3dData, setAircraft3dData] = useState<Aircraft3DData | null>(null);
-  const [tradeStudyData, setTradeStudyData] = useState<TradeStudyResponse | null>(null);
+  const [aircraft3dData, setAircraft3dData] = useState<Aircraft3DData | null>(
+    null,
+  );
+  const [tradeStudyData, setTradeStudyData] =
+    useState<TradeStudyResponse | null>(null);
   const [activeTab, setActiveTab] = useState<
     "geometry" | "polars" | "sizing" | "studio3d"
   >("geometry");
@@ -79,13 +82,42 @@ export default function AeroCopilotWorkbench() {
   const [isSolving, setIsSolving] = useState(false);
   const [solverError, setSolverError] = useState<string | null>(null);
 
+  const [collapsed, setCollapsed] = useState(false);
+  const palette = useRef<HTMLDialogElement>(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [ingestOpen, setIngestOpen] = useState(false);
 
-  // Resizable split-pane state (default 38% left / 62% right)
-  const [leftWidthPct, setLeftWidthPct] = useState<number>(DEFAULT_LEFT_PCT);
+  // Resizable split-pane state (default 30% chat / 70% canvas)
+  const [chatWidthPct, setChatWidthPct] = useState<number>(DEFAULT_CHAT_PCT);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
 
+  useEffect(() => {
+    try {
+      const width = Number(localStorage.getItem("aero-width"));
+      if (width >= 20 && width <= 48) setChatWidthPct(width);
+      setCollapsed(localStorage.getItem("aero-closed") === "true");
+    } catch {}
+    const key = (e: globalThis.KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        palette.current?.showModal();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  function togglePanel() {
+    try {
+      localStorage.setItem("aero-closed", String(!collapsed));
+    } catch {}
+    setCollapsed(!collapsed);
+  }
+  function rememberWidth(value: number) {
+    try {
+      localStorage.setItem("aero-width", String(value));
+    } catch {}
+  }
   const mainRef = useRef<HTMLElement | null>(null);
   const rightPaneRef = useRef<HTMLDivElement | null>(null);
   const reDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -102,12 +134,19 @@ export default function AeroCopilotWorkbench() {
     } catch (err) {
       setHealth(null);
       setHealthError(
-        err instanceof Error ? err.message : "Unable to reach backend API"
+        err instanceof Error ? err.message : "Unable to reach backend API",
       );
     }
   }, []);
 
+  const generation = useRef(0);
+  const invalidate = useCallback(() => {
+    if (reDebounceRef.current) clearTimeout(reDebounceRef.current);
+    setIsSolving(false);
+    return ++generation.current;
+  }, []);
   const loadInitialComparison = useCallback(async () => {
+    const request = invalidate();
     setIsSolving(true);
     setSolverError(null);
     try {
@@ -117,20 +156,31 @@ export default function AeroCopilotWorkbench() {
         fetchAirfoilPolar("goe506", 250000),
         fetchAirfoilPolar("s3021", 250000),
       ]);
+      if (request !== generation.current) return;
       setActiveAirfoils([goeDetail, s3021Detail]);
       setActivePolars([goePolar, s3021Polar]);
     } catch (err) {
+      if (request !== generation.current) return;
       setSolverError(
-        err instanceof Error ? err.message : "Failed to load initial airfoils."
+        err instanceof Error && err.message !== "Failed to fetch"
+          ? err.message
+          : "Could not load airfoils. Check the API connection and refresh the database status above.",
       );
     } finally {
-      setIsSolving(false);
+      if (request === generation.current) setIsSolving(false);
     }
-  }, []);
+  }, [invalidate]);
 
   useEffect(() => {
-    void refreshBackendMetadata();
-    void loadInitialComparison();
+    const timer = setTimeout(() => {
+      void refreshBackendMetadata();
+      void loadInitialComparison();
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      generation.current++;
+      if (reDebounceRef.current) clearTimeout(reDebounceRef.current);
+    };
   }, [refreshBackendMetadata, loadInitialComparison]);
 
   // Debounced ResizeObserver on the right canvas pane to keep Plotly 2D/3D plots in sync
@@ -161,14 +211,15 @@ export default function AeroCopilotWorkbench() {
     if (!isDraggingSplit || !mainRef.current) return;
     const rect = mainRef.current.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const rawPct = ((e.clientX - rect.left) / rect.width) * 100;
-    setLeftWidthPct(clampPct(rawPct, rect.width));
+    const rawPct = ((rect.right - e.clientX) / rect.width) * 100;
+    setChatWidthPct(clampPct(rawPct, rect.width));
   };
 
   const handleSplitterPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+    rememberWidth(chatWidthPct);
     setIsDraggingSplit(false);
   };
 
@@ -176,25 +227,26 @@ export default function AeroCopilotWorkbench() {
     const containerW = mainRef.current?.getBoundingClientRect().width;
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      setLeftWidthPct((prev) => clampPct(prev - 2, containerW));
+      setChatWidthPct((prev) => clampPct(prev + 2, containerW));
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      setLeftWidthPct((prev) => clampPct(prev + 2, containerW));
+      setChatWidthPct((prev) => clampPct(prev - 2, containerW));
     } else if (e.key === "Home") {
       e.preventDefault();
-      setLeftWidthPct(clampPct(0, containerW));
+      setChatWidthPct(clampPct(0, containerW));
     } else if (e.key === "End") {
       e.preventDefault();
-      setLeftWidthPct(MAX_LEFT_PCT);
+      setChatWidthPct(MAX_CHAT_PCT);
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      setLeftWidthPct(DEFAULT_LEFT_PCT);
+      setChatWidthPct(DEFAULT_CHAT_PCT);
     }
   };
 
   const handleSelectAirfoil = async (name: string, replaceAll: boolean) => {
     const clean = name.trim();
     if (!clean) return;
+    const request = invalidate();
     setIsSolving(true);
     setSolverError(null);
     try {
@@ -202,6 +254,7 @@ export default function AeroCopilotWorkbench() {
         fetchAirfoilDetail(clean),
         fetchAirfoilPolar(clean, reynolds),
       ]);
+      if (request !== generation.current) return;
       if (replaceAll) {
         setActiveAirfoils([detail]);
         setActivePolars([polar]);
@@ -211,51 +264,63 @@ export default function AeroCopilotWorkbench() {
           return [...rest, detail];
         });
         setActivePolars((prev) => {
-          const rest = prev.filter((p) => p.airfoil_name !== polar.airfoil_name);
+          const rest = prev.filter(
+            (p) => p.airfoil_name !== polar.airfoil_name,
+          );
           return [...rest, polar];
         });
       }
       // Refresh metadata in case a dynamic NACA code was newly persisted
       void refreshBackendMetadata();
     } catch (err) {
+      if (request !== generation.current) return;
       setSolverError(
-        err instanceof Error ? err.message : `Failed to solve '${clean}'.`
+        err instanceof Error ? err.message : `Failed to solve '${clean}'.`,
       );
     } finally {
-      setIsSolving(false);
+      if (request === generation.current) setIsSolving(false);
     }
   };
 
   const handleRemoveAirfoil = (name: string) => {
+    if (isSolving) return;
+    invalidate();
     setActiveAirfoils((prev) => prev.filter((a) => a.name !== name));
     setActivePolars((prev) => prev.filter((p) => p.airfoil_name !== name));
   };
 
   const handleClearActive = () => {
+    invalidate();
+    setSolverError(null);
     setActiveAirfoils([]);
     setActivePolars([]);
   };
 
   const handleReynoldsChange = (nextRe: number) => {
+    const request = invalidate();
     setReynolds(nextRe);
-    if (reDebounceRef.current) clearTimeout(reDebounceRef.current);
+    setActivePolars([]);
+    if (!activeAirfoils.length) return;
+    setIsSolving(true);
     reDebounceRef.current = setTimeout(async () => {
       if (activeAirfoils.length === 0) return;
-      setIsSolving(true);
+
       setSolverError(null);
       try {
         const updatedPolars = await Promise.all(
-          activeAirfoils.map((af) => fetchAirfoilPolar(af.name, nextRe))
+          activeAirfoils.map((af) => fetchAirfoilPolar(af.name, nextRe)),
         );
+        if (request !== generation.current) return;
         setActivePolars(updatedPolars);
       } catch (err) {
+        if (request !== generation.current) return;
         setSolverError(
           err instanceof Error
             ? err.message
-            : "Failed to recompute polars at updated Reynolds number."
+            : "Failed to recompute polars at updated Reynolds number.",
         );
       } finally {
-        setIsSolving(false);
+        if (request === generation.current) setIsSolving(false);
       }
     }, 180);
   };
@@ -267,19 +332,27 @@ export default function AeroCopilotWorkbench() {
     cruise_speed_ms: number;
   }) => {
     setSolverError(null);
-    const result = await calculateWingSizingApi(params);
-    setSizingData(result);
+    try {
+      setSizingData(await calculateWingSizingApi(params));
+    } catch (error) {
+      setSolverError(
+        error instanceof Error
+          ? error.message
+          : "Sizing failed. Check your inputs.",
+      );
+    }
   };
 
   const handleSynthesize3D = async (params: Synthesize3DInput) => {
     setSolverError(null);
     const result = await synthesize3DAircraft(params);
+    setTradeStudyData(null);
     setAircraft3dData(result);
     void refreshBackendMetadata();
   };
 
   const handleRunTradeStudy = async (
-    payload: TradeStudyRequest
+    payload: TradeStudyRequest,
   ): Promise<TradeStudyResponse> => {
     setSolverError(null);
     const result = await runTradeStudy(payload);
@@ -295,13 +368,16 @@ export default function AeroCopilotWorkbench() {
     triggerBrowserDownload(blob, filename);
   };
 
-  const handleExportReport = async (payload: Synthesize3DInput | Aircraft3DData) => {
+  const handleExportReport = async (
+    payload: Synthesize3DInput | Aircraft3DData,
+  ) => {
     setSolverError(null);
     const { blob, filename } = await exportReportPdf(payload);
     triggerBrowserDownload(blob, filename);
   };
 
   const handleSendMessage = async (text: string) => {
+    const selectionAtSend = generation.current;
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: "user",
@@ -328,12 +404,20 @@ export default function AeroCopilotWorkbench() {
       setMessages((prev) => [...prev, assistantMsg]);
 
       const vp = resp.visual_payload;
-      if (vp.airfoils && vp.airfoils.length > 0) {
-        setActiveAirfoils(vp.airfoils);
-      }
-      if (vp.polars && vp.polars.length > 0) {
-        setActivePolars(vp.polars);
-        setReynolds(Math.round(vp.polars[0].reynolds));
+      if (
+        generation.current === selectionAtSend &&
+        (vp.airfoils?.length || vp.polars?.length)
+      ) {
+        invalidate();
+        setSolverError(null);
+        if (!vp.polars?.length) setActivePolars([]);
+        if (vp.airfoils && vp.airfoils.length > 0) {
+          setActiveAirfoils(vp.airfoils);
+        }
+        if (vp.polars && vp.polars.length > 0) {
+          setActivePolars(vp.polars);
+          setReynolds(Math.round(vp.polars[0].reynolds));
+        }
       }
       if (vp.sizing) {
         setSizingData(vp.sizing);
@@ -343,19 +427,22 @@ export default function AeroCopilotWorkbench() {
         setAircraft3dData(vp.trade_study.config_b);
         setActiveTab("studio3d");
       } else if (vp.aircraft_3d) {
+        setTradeStudyData(null);
         setAircraft3dData(vp.aircraft_3d);
         setActiveTab("studio3d");
       }
       void refreshBackendMetadata();
     } catch (err) {
       const errText =
-        err instanceof Error ? err.message : "Failed to reach AeroCopilot chat API.";
+        err instanceof Error && err.message !== "Failed to fetch"
+          ? err.message
+          : "Chat is unavailable. Check the API connection and AI provider configuration.";
       setMessages((prev) => [
         ...prev,
         {
           id: `e-${Date.now()}`,
           role: "assistant",
-          content: `**Error:** ${errText}`,
+          content: `**Chat unavailable**\n\n${errText}`,
           error: true,
         },
       ]);
@@ -365,28 +452,100 @@ export default function AeroCopilotWorkbench() {
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#000000] text-[#FAFAFA]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-primary">
+      <dialog ref={palette} className="commands">
+        <h2>Workspace commands</h2>
+        {(["geometry", "polars", "sizing", "studio3d"] as const).map((t, i) => (
+          <button
+            key={t}
+            onClick={() => {
+              setActiveTab(t);
+              setChatOpen(false);
+              palette.current?.close();
+            }}
+          >
+            {
+              [
+                "Section analysis",
+                "Aerodynamic polars",
+                "Wing sizing",
+                "Aircraft studio",
+              ][i]
+            }
+          </button>
+        ))}
+        <button
+          onClick={() => {
+            setCollapsed(false);
+            setChatWidthPct(DEFAULT_CHAT_PCT);
+            try {
+              ["aero-width", "aero-closed", "aero-intro"].forEach((k) =>
+                localStorage.removeItem(k),
+              );
+            } catch {}
+            palette.current?.close();
+          }}
+        >
+          Reset layout and restore welcome on reload
+        </button>
+        <button onClick={() => palette.current?.close()}>Close</button>
+      </dialog>
       <TopNav
+        onCommands={() => palette.current?.showModal()}
+        collapsed={collapsed}
+        onToggle={togglePanel}
         health={health}
         healthError={healthError}
-        onRefreshHealth={() => void refreshBackendMetadata()}
+        onRefreshHealth={() => {
+          void refreshBackendMetadata();
+          if (healthError && !activeAirfoils.length && !isSolving) {
+            void loadInitialComparison();
+          }
+        }}
         onOpenUploadModal={() => setUploadOpen(true)}
         onOpenIngestModal={() => setIngestOpen(true)}
       />
 
+      <nav className="mobile-switch lg:hidden" aria-label="Workspace">
+        <button aria-pressed={!chatOpen} onClick={() => setChatOpen(false)}>
+          Workbench
+        </button>
+        <button aria-pressed={chatOpen} onClick={() => setChatOpen(true)}>
+          Copilot {chatLoading && "…"}
+        </button>
+      </nav>
       <main
+        data-collapsed={collapsed}
+        data-chat={chatOpen}
         ref={mainRef}
         style={
           {
-            "--chat-pane-width": `${leftWidthPct.toFixed(2)}%`,
+            "--chat-pane-width": `${chatWidthPct.toFixed(2)}%`,
           } as CSSProperties
         }
-        className={`flex min-h-0 flex-1 flex-col lg:flex-row ${
+        className={`flex min-h-0 flex-1 flex-col lg:flex-row-reverse ${
           isDraggingSplit ? "select-none cursor-col-resize" : ""
         }`}
       >
-        <div className="order-2 h-[28%] min-h-[200px] w-full min-w-0 shrink-0 lg:order-none lg:h-full lg:w-[var(--chat-pane-width)] lg:min-w-[320px] lg:max-w-[48%]">
+        <div className="assistant-pane order-2 h-full min-h-[200px] w-full min-w-0 shrink-0 lg:order-none lg:h-full lg:w-[var(--chat-pane-width)] lg:min-w-[320px] lg:max-w-[48%]">
           <ChatPanel
+            context={
+              activeTab === "studio3d" && tradeStudyData
+                ? "Explain the trade-offs in this study: " +
+                  tradeStudyData.trade_summary
+                : activeTab === "studio3d" && aircraft3dData
+                  ? "Explain these conceptual aircraft inputs: " +
+                    JSON.stringify(aircraft3dData.inputs)
+                  : activeTab === "sizing" && sizingData
+                    ? "Explain this wing sizing: " + JSON.stringify(sizingData)
+                    : "Explain the " +
+                      (activeTab === "polars" ? "drag polars" : "geometry") +
+                      " of " +
+                      activeAirfoils.map((a) => a.name).join(" and ") +
+                      " at Re " +
+                      reynolds
+            }
+            profile={activeAirfoils[0]}
             messages={messages}
             isLoading={chatLoading}
             provider={provider}
@@ -395,41 +554,44 @@ export default function AeroCopilotWorkbench() {
           />
         </div>
 
-        {/* Desktop draggable vertical workbench divider (min 320px left / max 48% left, double-click resets to 38/62) */}
+        {/* Desktop draggable vertical workbench divider (min 320px left / max 48% left, double-click resets to 30/70) */}
         <div
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize chat and aerodynamics workbench panes (double-click to reset)"
-          aria-valuemin={25}
-          aria-valuemax={MAX_LEFT_PCT}
-          aria-valuenow={Math.round(leftWidthPct)}
+          aria-valuemin={Math.min(25, Math.floor(chatWidthPct))}
+          aria-valuemax={MAX_CHAT_PCT}
+          aria-valuenow={Math.round(chatWidthPct)}
           tabIndex={0}
-          title="Drag to resize · Double-click to reset (38/62)"
+          title="Drag to resize · Double-click to reset (30/70)"
           onPointerDown={handleSplitterPointerDown}
           onPointerMove={handleSplitterPointerMove}
           onPointerUp={handleSplitterPointerUp}
           onPointerCancel={handleSplitterPointerUp}
-          onDoubleClick={() => setLeftWidthPct(DEFAULT_LEFT_PCT)}
+          onDoubleClick={() => {
+            rememberWidth(DEFAULT_CHAT_PCT);
+            setChatWidthPct(DEFAULT_CHAT_PCT);
+          }}
           onKeyDown={handleSplitterKeyDown}
-          className={`group relative hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-[#222226] bg-[#000000] transition-colors lg:flex ${
+          className={`group relative hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-hairline bg-canvas transition-colors lg:flex ${
             isDraggingSplit
-              ? "bg-[#18181B] border-[#32323A]"
-              : "hover:bg-[#141417]"
+              ? "bg-[#18181B] border-[#405367]"
+              : "hover:bg-elevated"
           }`}
         >
           <span
             aria-hidden="true"
             className={`h-10 w-0.5 transition-colors ${
               isDraggingSplit
-                ? "bg-[#FAFAFA]"
-                : "bg-[#27272A] group-hover:bg-[#A1A1AA]"
+                ? "bg-primary"
+                : "bg-line group-hover:bg-secondary"
             }`}
           />
         </div>
 
         <div
           ref={rightPaneRef}
-          className="relative order-1 min-h-0 min-w-0 flex-1 lg:order-none lg:min-w-[52%]"
+          className="canvas-pane relative order-1 min-h-0 min-w-0 flex-1 lg:order-none "
         >
           {isDraggingSplit && (
             <div

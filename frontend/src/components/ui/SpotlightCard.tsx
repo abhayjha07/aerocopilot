@@ -18,7 +18,7 @@ export function SpotlightCard({
 }: SpotlightCardProps) {
   return (
     <div
-      className={`rounded-md border border-[#222226] bg-[#09090B] p-3.5 transition-colors hover:border-[#32323A] ${className}`}
+      className={`rounded-md border border-hairline bg-panel p-3.5 transition-colors hover:border-[#405367] ${className}`}
     >
       {children}
     </div>

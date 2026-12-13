@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 312" width="1200" height="312" role="img" aria-labelledby="title desc">
+<title id="title">AeroCopilot</title>
+<desc id="desc">Interactive aerodynamics and AI-assisted aircraft design. GOE 506 and S3021 section outlines share a normalized chord.</desc>
+<defs>
+  <radialGradient id="field" cx=".72" cy=".51" r=".65"><stop stop-color="#0d344c"/><stop offset="1" stop-color="#060e1b"/></radialGradient>
+  <linearGradient id="fade"><stop stop-color="#06101e"/><stop offset="1" stop-color="#06101e" stop-opacity="0"/></linearGradient>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" fill="none" stroke="#81dfff" stroke-opacity=".13"/></pattern>
+  <pattern id="ticks" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#74c4e8"/></pattern>
+</defs>
+<rect width="1200" height="312" fill="url(#field)"/>
+<rect width="1200" height="312" fill="url(#grid)"/>
+<g fill="none" stroke="#64defd" stroke-opacity=".18"><path d="M510 41 C650 41 632 -29 794 -29 S1060 41 1220 41" />
+<path d="M510 55 C650 55 632 -15 794 -15 S1060 55 1220 55" />
+<path d="M510 69 C650 69 632 -1 794 -1 S1060 69 1220 69" />
+<path d="M510 83 C650 83 632 13 794 13 S1060 83 1220 83" />
+<path d="M510 97 C650 97 632 27 794 27 S1060 97 1220 97" />
+<path d="M510 111 C650 111 632 41 794 41 S1060 111 1220 111" />
+<path d="M510 125 C650 125 632 55 794 55 S1060 125 1220 125" />
+<path d="M510 139 C650 139 632 197 794 197 S1060 139 1220 139" />
+<path d="M510 153 C650 153 632 211 794 211 S1060 153 1220 153" />
+<path d="M510 167 C650 167 632 225 794 225 S1060 167 1220 167" />
+<path d="M510 181 C650 181 632 239 794 239 S1060 181 1220 181" />
+<path d="M510 195 C650 195 632 253 794 253 S1060 195 1220 195" />
+<path d="M510 209 C650 209 632 267 794 267 S1060 209 1220 209" />
+<path d="M510 223 C650 223 632 281 794 281 S1060 223 1220 223" />
+<path d="M510 237 C650 237 632 295 794 295 S1060 237 1220 237" /></g>
+<rect width="700" height="312" fill="url(#fade)"/>
+<g font-family="Menlo,Consolas,monospace" font-size="14" letter-spacing="2" fill="#93b5ce">
+  <text x="58" y="59" fill="#65deff">AERODYNAMICS  /  DESIGN STUDIO</text>
+  <text x="649" y="54" fill="#59e8ff">01   GOE 506</text>
+  <text x="984" y="54" fill="#ffb35c">02   S3021</text>
+  <path d="M650 80V251M1116 80V251M620 182H1150" stroke="#b3def1" stroke-dasharray="4 6" opacity=".54"/>
+  <path d="M1116.00 182.00 L1092.25 173.47 L1068.53 165.64 L1021.14 150.68 L973.92 138.97 L926.84 130.28 L880.02 125.77 L833.28 123.13 L786.67 123.03 L740.29 127.12 L717.30 133.00 L694.41 140.74 L683.10 147.16 L671.85 154.52 L660.73 164.66 L655.23 170.77 L650.00 182.00 L656.14 187.96 L662.09 190.22 L673.92 193.78 L685.71 196.42 L697.48 198.59 L720.91 201.07 L744.22 201.24 L790.74 199.70 L837.21 197.24 L883.68 194.78 L930.15 192.32 L976.61 189.85 L1023.08 187.39 L1069.55 184.93 L1092.79 183.70 L1116.00 182.00" fill="#59e8ff" fill-opacity=".075" stroke="#59e8ff" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M1116.00 182.00 L1114.43 181.82 L1109.84 181.20 L1102.50 180.06 L1092.68 178.44 L1080.57 176.48 L1066.29 174.27 L1050.00 171.82 L1031.91 169.15 L1012.28 166.29 L991.39 163.30 L969.51 160.27 L946.94 157.28 L923.97 154.44 L900.84 151.90 L877.78 149.78 L854.97 148.18 L832.57 147.16 L810.77 146.73 L789.73 146.92 L769.63 147.70 L750.65 149.04 L732.96 150.91 L716.72 153.30 L702.05 156.17 L689.05 159.45 L677.83 163.07 L668.44 166.93 L660.94 170.93 L655.36 174.93 L651.70 178.74 L650.00 182.00 L650.86 184.45 L654.55 186.43 L660.78 188.19 L669.44 189.65 L680.46 190.77 L693.76 191.54 L709.22 191.97 L726.70 192.10 L746.04 191.96 L767.03 191.60 L789.45 191.07 L813.03 190.42 L837.49 189.70 L862.54 188.93 L887.87 188.16 L913.17 187.40 L938.14 186.66 L962.47 185.98 L985.88 185.34 L1008.07 184.76 L1028.77 184.24 L1047.75 183.77 L1064.76 183.35 L1079.59 182.94 L1092.12 182.52 L1102.24 182.18 L1109.76 181.99 L1114.42 181.97 L1116.00 182.00" fill="#ffb35c" fill-opacity=".075" stroke="#ffb35c" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M650 249H1116M644 249h12m-6 -6v12M1110 249h12m-6 -6v12" stroke="#81c6e7" fill="none"/>
+  <text x="646" y="275">0</text><text x="883" y="275" text-anchor="middle">CHORD   x/c</text><text x="1116" y="275" text-anchor="middle">1</text>
+</g>
+<g transform="translate(51 90) scale(2.2)"><path fill="#59e8ff" d="M1 29 32 4l-7 31-6-10 7-13L12 29Z"/><path fill="#f4fbff" d="m13 35 6-9 3 5Z"/></g>
+<g font-family="Arial,Helvetica,sans-serif" fill="#f3f9ff">
+<text x="140" y="160" font-size="79" font-weight="700" letter-spacing="-4">AeroCopilot</text>
+<text x="58" y="213" font-size="25" fill="#c4d9ec">Interactive aerodynamics and</text>
+<text x="58" y="246" font-size="25" fill="#c4d9ec">AI-assisted aircraft design</text>
+</g>
+<rect x="57" y="285" width="474" height="8" fill="url(#ticks)"/>
+</svg>

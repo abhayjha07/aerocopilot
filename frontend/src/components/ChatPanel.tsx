@@ -1,22 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { memo, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+const Answer = dynamic(() => import("./Answer"), {
+  loading: () => <span role="status">Formatting answer…</span>,
+});
 import {
   Bot,
   ChevronDown,
-  Send,
-  Terminal,
+  ArrowUp,
+  ArrowUpRight,
+  Sparkles,
+  Box,
+  ChartSpline,
+  BookOpen,
+  Copy,
   User,
   Wrench,
 } from "lucide-react";
 import { ShinyText } from "@/components/ui/ShinyText";
 import { StaggerItem, StaggerList } from "@/components/ui/StaggerList";
-import type { ChatMessage, LLMProviderPreference } from "@/lib/types";
+import type {
+  AirfoilDetail,
+  ChatMessage,
+  LLMProviderPreference,
+} from "@/lib/types";
 
 const PRESET_PROMPTS = [
-  "Compare GOE 506 vs S3021 at Re 250k",
   "Design a 3D 3kg cargo aircraft with 200cm span at 14 m/s cruise & 8.5 m/s stall",
   "Compare S1223 vs E423 on my 3kg cargo lifter",
   "Explain static margin & tail volume sizing",
@@ -27,7 +37,11 @@ const PROVIDER_OPTIONS: {
   label: string;
   title: string;
 }[] = [
-  { id: "auto", label: "Auto · Groq", title: "Try Groq first, fall back to Gemini on error/limit" },
+  {
+    id: "auto",
+    label: "Auto · Groq",
+    title: "Try Groq first, fall back to Gemini on error/limit",
+  },
   { id: "groq", label: "Groq", title: "Route exclusively via Groq" },
   { id: "gemini", label: "Gemini", title: "Route exclusively via Gemini 3.5" },
 ];
@@ -38,7 +52,72 @@ function formatTotalLatency(ms: number): string {
   return `${(ms / 1000).toFixed(2)}s total`;
 }
 
+// Illustrative extrusion of the selected section, not a solved wing.
+const SectionMesh = memo(function SectionMesh({
+  profile,
+}: {
+  profile: AirfoilDetail;
+}) {
+  const points = profile.coordinates;
+  const project = ([x, y]: number[], t: number) =>
+    [
+      28 + 162 * t + x * (180 - 56 * t),
+      104 - 83 * t + 35 * x - y * (180 - 56 * t),
+    ].join(",");
+  return (
+    <svg
+      className="mesh"
+      viewBox="0 0 340 160"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+    >
+      {Array.from({ length: 21 }, (_, i) => 20 - i).map((i) => (
+        <polygon
+          key={i}
+          points={points.map((pt) => project(pt, i / 20)).join(" ")}
+          strokeOpacity={i === 0 ? 1 : 0.43}
+          strokeWidth={i === 0 ? 1.6 : 0.65}
+          fill="#42ceef"
+          fillOpacity={i === 0 ? 0.14 : 0.025}
+        />
+      ))}
+      {points
+        .filter((_, i) => i % Math.ceil(points.length / 36) === 0)
+        .map((pt, i) => (
+          <polyline
+            key={i}
+            points={project(pt, 0) + " " + project(pt, 1)}
+            strokeWidth=".6"
+            opacity=".55"
+          />
+        ))}
+    </svg>
+  );
+});
+function CopyAnswer({ text }: { text: string }) {
+  const [label, setLabel] = useState("Copy");
+  return (
+    <button
+      className="copy"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setLabel("Copied");
+        } catch {
+          setLabel("Copy failed");
+        }
+        setTimeout(() => setLabel("Copy"), 2000);
+      }}
+    >
+      <Copy size={13} />
+      <span aria-live="polite">{label}</span>
+    </button>
+  );
+}
 interface ChatPanelProps {
+  context: string;
+  profile?: AirfoilDetail;
   messages: ChatMessage[];
   isLoading: boolean;
   provider: LLMProviderPreference;
@@ -47,6 +126,8 @@ interface ChatPanelProps {
 }
 
 export function ChatPanel({
+  context,
+  profile,
   messages,
   isLoading,
   provider,
@@ -58,7 +139,7 @@ export function ChatPanel({
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    endRef.current?.scrollIntoView({ behavior: "instant", block: "end" });
   }, [messages, isLoading]);
 
   const submitText = (text: string) => {
@@ -75,7 +156,7 @@ export function ChatPanel({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (!e.nativeEvent.isComposing && e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       submitText(input);
     }
@@ -84,121 +165,82 @@ export function ChatPanel({
   return (
     <section
       aria-label="Engineering Co-pilot Chat"
-      className="flex h-full min-h-0 min-w-0 flex-col border-b border-[#222226] bg-[#09090B] lg:border-b-0"
+      className="flex h-full min-h-0 min-w-0 flex-col border-b border-hairline bg-panel lg:border-b-0"
     >
-      {/* Compact Monochrome Header + Provider Router */}
-      <div className="flex min-h-[42px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#222226] bg-[#0C0C0E] px-3 py-1.5">
-        <div className="flex items-center gap-2">
-          <Terminal className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
-            Co-pilot
-          </h2>
-          {messages.length > 0 && (
-            <button
-              type="button"
-              aria-expanded={showPresets}
-              onClick={() => setShowPresets((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-[4px] border border-[#27272A] bg-[#141417] px-2 py-0.5 font-mono text-[10px] text-[#A1A1AA] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] hover:text-[#FAFAFA]"
-            >
-              <span>Example requests</span>
-              <ChevronDown
-                className={`h-3 w-3 transition-transform ${
-                  showPresets ? "rotate-180" : ""
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-          )}
-        </div>
-
-        <div
-          role="group"
-          aria-label="LLM Provider Router"
-          className="inline-flex items-center rounded-[4px] border border-[#27272A] bg-[#141417] p-0.5 font-mono text-[10px]"
+      <div className="chat-head">
+        <Sparkles size={18} />
+        <h2>Copilot</h2>
+        <select
+          aria-label="AI provider"
+          value={provider}
+          onChange={(e) =>
+            onProviderChange(e.target.value as LLMProviderPreference)
+          }
         >
-          {PROVIDER_OPTIONS.map((opt) => {
-            const active = provider === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={active}
-                disabled={isLoading}
-                title={opt.title}
-                onClick={() => onProviderChange(opt.id)}
-                className={`rounded-[3px] px-2 py-0.5 transition disabled:opacity-60 ${
-                  active
-                    ? "bg-[#27272A] font-medium text-[#FFFFFF]"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
+          {PROVIDER_OPTIONS.map((opt) => (
+            <option key={opt.id} value={opt.id} title={opt.title}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       </div>
-
-      {/* Collapsible preset drawer */}
-      {messages.length > 0 && showPresets && (
-        <div className="shrink-0 border-b border-[#222226] bg-[#0C0C0E] px-3.5 py-2">
-          <div className="flex flex-wrap gap-1.5">
-            {PRESET_PROMPTS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                disabled={isLoading}
-                onClick={() => submitText(preset)}
-                className="rounded-[4px] border border-[#27272A] bg-[#141417] px-2.5 py-1 text-left text-[11px] text-[#A1A1AA] transition hover:border-[#3F3F46] hover:bg-[#1E1E22] hover:text-[#FAFAFA] disabled:opacity-50"
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Flat Monochrome Message Feed (#09090B surface) */}
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[#09090B] px-3.5 py-3.5">
+      <div className="feed min-h-0 flex-1 overflow-y-auto">
         <div className="space-y-3">
           {messages.length === 0 && (
-            <div className="space-y-3">
-              <div className="rounded-md border border-[#222226] bg-[#0C0C0E] p-3.5 text-xs leading-relaxed text-[#A1A1AA]">
-                <p className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#FAFAFA]">
-                  Plan your next design study
-                </p>
-                <p>
-                  Ask for an airfoil comparison, describe a cargo or UAV mission,
-                  or explore aerodynamic theory. The assistant calls NeuralFoil and
-                  AeroSandbox for numerical results. Chat requires a configured
-                  Groq or Gemini API key; use the workbench controls without one.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="px-0.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                  Example requests · sends to AI assistant
-                </p>
-                <div className="grid gap-1.5">
-                  {PRESET_PROMPTS.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => submitText(preset)}
-                      className="flex items-center justify-between gap-2 rounded-[4px] border border-[#27272A] bg-[#141417] px-3 py-2 text-left text-xs text-[#E4E4E7] transition hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-50"
-                    >
-                      <span>{preset}</span>
-                      <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-[#71717A]">
-                        ASK →
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="welcome">
+              {profile && (
+                <figure
+                  title={
+                    profile.name.toUpperCase() +
+                    " · illustrative section extrusion"
+                  }
+                >
+                  <SectionMesh profile={profile} />
+                </figure>
+              )}
+              <h3>What are you designing?</h3>
+              <p>
+                Compare airfoils, size a wing or turn a mission brief into a 3D
+                aircraft model.
+              </p>
             </div>
           )}
-
+          {(messages.length === 0 || showPresets) && (
+            <div className="examples">
+              <h4>Suggested requests</h4>
+              {[context, ...PRESET_PROMPTS].map((prompt, i) => {
+                const Icon = [ChartSpline, Box, ChartSpline, BookOpen][i];
+                return (
+                  <button
+                    disabled={isLoading}
+                    key={prompt}
+                    title={prompt}
+                    onClick={() => {
+                      setInput(prompt);
+                      document
+                        .querySelector<HTMLTextAreaElement>(
+                          ".composer textarea",
+                        )
+                        ?.focus();
+                    }}
+                  >
+                    <Icon size={16} />
+                    <span>
+                      {
+                        [
+                          "Explain current analysis",
+                          "Design a 3 kg cargo aircraft",
+                          "Compare high-lift airfoils",
+                          "Explain static margin",
+                        ][i]
+                      }
+                    </span>
+                    <ArrowUpRight size={15} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {messages.map((msg) => {
             const isUser = msg.role === "user";
             return (
@@ -207,11 +249,11 @@ export function ChatPanel({
                 className={
                   isUser
                     ? "flex justify-end gap-2.5"
-                    : "flex justify-start gap-2.5 border-b border-[#222226] pb-3.5 last:border-b-0"
+                    : "flex justify-start gap-2.5 border-b border-hairline pb-3.5 last:border-b-0"
                 }
               >
                 {!isUser && (
-                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-[#27272A] bg-[#141417] text-[#FAFAFA]">
+                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-line bg-elevated text-primary">
                     <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                   </div>
                 )}
@@ -219,10 +261,10 @@ export function ChatPanel({
                 <div
                   className={
                     isUser
-                      ? "max-w-[88%] rounded-md border border-[#27272A] bg-[#141417] px-3.5 py-2.5 text-[#FAFAFA]"
+                      ? "max-w-[88%] rounded-md border border-line bg-elevated px-3.5 py-2.5 text-primary"
                       : msg.error
-                      ? "max-w-[92%] rounded-md border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2.5 text-red-200"
-                      : "min-w-0 flex-1 bg-[#09090B] py-0.5 text-[#FAFAFA]"
+                        ? "max-w-[92%] rounded-md border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2.5 text-red-200"
+                        : "min-w-0 flex-1 bg-panel py-0.5 text-primary"
                   }
                 >
                   {msg.toolCalls && msg.toolCalls.length > 0 && (
@@ -232,16 +274,19 @@ export function ChatPanel({
                     >
                       {msg.toolCalls.map((tc, idx) => (
                         <StaggerItem key={`${tc.name}-${idx}`} index={idx}>
-                          <details className="group rounded-[4px] border border-[#27272A] bg-[#141417] text-[11px]">
-                            <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2 py-0.5 font-mono text-[#A1A1AA] transition hover:text-[#FAFAFA] select-none">
-                              <Wrench className="h-3 w-3 shrink-0 text-[#71717A]" aria-hidden="true" />
+                          <details className="group rounded-[4px] border border-line bg-elevated text-[11px]">
+                            <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2 py-0.5 font-mono text-secondary transition hover:text-primary select-none">
+                              <Wrench
+                                className="h-3 w-3 shrink-0 text-muted"
+                                aria-hidden="true"
+                              />
                               <span>{tc.name}</span>
                               <ChevronDown
                                 className="h-3 w-3 transition-transform group-open:rotate-180"
                                 aria-hidden="true"
                               />
                             </summary>
-                            <pre className="max-w-xs overflow-x-auto border-t border-[#222226] px-2 py-1.5 font-mono text-[10px] text-[#A1A1AA]">
+                            <pre className="max-w-xs overflow-x-auto border-t border-hairline px-2 py-1.5 font-mono text-[10px] text-secondary">
                               {JSON.stringify(tc.args, null, 2)}
                             </pre>
                           </details>
@@ -251,28 +296,48 @@ export function ChatPanel({
                   )}
 
                   {isUser ? (
-                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#FAFAFA]">
+                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-primary">
                       {msg.content}
                     </p>
                   ) : (
                     <>
                       <div className="aero-markdown">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {msg.content}
-                        </ReactMarkdown>
+                        <strong className="caption">
+                          {msg.error ? "Service status" : "AI interpretation"}
+                        </strong>
+                        <Answer text={msg.content} />
                       </div>
 
+                      {msg.error && (
+                        <button
+                          className="action"
+                          disabled={isLoading}
+                          onClick={() => {
+                            const previous =
+                              messages[messages.indexOf(msg) - 1];
+                            if (previous?.role === "user")
+                              setInput(previous.content);
+                          }}
+                        >
+                          Edit request
+                        </button>
+                      )}
+                      {!msg.error && <CopyAnswer text={msg.content} />}
                       {!msg.error && msg.providerUsed && msg.latencyMs && (
-                        <footer className="telemetry-num mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-[#222226] pt-1.5 text-[10px] text-[#71717A]">
-                          <span className="font-semibold uppercase text-[#A1A1AA]">
+                        <footer className="telemetry-num mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-hairline pt-1.5 text-[10px] text-muted">
+                          <span className="font-semibold uppercase text-secondary">
                             {msg.providerUsed.toUpperCase()}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>{msg.modelUsed}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{formatTotalLatency(msg.latencyMs.total_ms)}</span>
+                          <span>
+                            {formatTotalLatency(msg.latencyMs.total_ms)}
+                          </span>
                           <span aria-hidden="true">·</span>
-                          <span>{Math.round(msg.latencyMs.tool_ms)}ms tools</span>
+                          <span>
+                            {Math.round(msg.latencyMs.tool_ms)}ms tools
+                          </span>
                         </footer>
                       )}
                     </>
@@ -280,7 +345,7 @@ export function ChatPanel({
                 </div>
 
                 {isUser && (
-                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-[#27272A] bg-[#141417] text-[#A1A1AA]">
+                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-line bg-elevated text-secondary">
                     <User className="h-3.5 w-3.5" aria-hidden="true" />
                   </div>
                 )}
@@ -292,17 +357,17 @@ export function ChatPanel({
             <div
               role="status"
               aria-live="polite"
-              className="flex items-center gap-2.5 rounded-md border border-[#27272A] bg-[#141417] px-3 py-2 text-xs"
+              className="flex items-center gap-2.5 rounded-md border border-line bg-elevated px-3 py-2 text-xs"
             >
               <span
-                className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-[#FAFAFA] border-t-transparent"
+                className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent"
                 aria-hidden="true"
               />
               <ShinyText
                 text={
                   provider === "gemini"
-                    ? "Routing via Gemini 3.5 + Deterministic Solvers..."
-                    : "Routing via Groq + Deterministic Solvers..."
+                    ? "Analyzing with Gemini…"
+                    : "Analyzing your request…"
                 }
                 className="text-[11px]"
               />
@@ -312,33 +377,42 @@ export function ChatPanel({
         </div>
       </div>
 
-      {/* Bottom Monochrome Composer */}
-      <form
-        onSubmit={handleSubmit}
-        className="shrink-0 border-t border-[#222226] bg-[#0C0C0E] p-3"
-      >
-        <div className="flex items-end gap-2 rounded-md border border-[#27272A] bg-[#141417] p-2 transition-colors focus-within:border-[#3F3F46]">
-          <label htmlFor="chat-prompt-input" className="sr-only">
-            Ask AeroCopilot
-          </label>
+      <form className="composer" onSubmit={handleSubmit}>
+        <div>
           <textarea
-            id="chat-prompt-input"
+            aria-label="Ask AeroCopilot"
             rows={2}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Compare airfoils, generate NACA codes, run 3D VLM sizing, or query aero theory..."
-            className="max-h-28 min-h-[42px] flex-1 resize-none bg-transparent px-1.5 py-1 text-[13px] text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none"
+            placeholder="Ask about a design or airfoil…"
           />
-          <button
-            type="submit"
-            disabled={isLoading || !input.trim()}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[4px] bg-[#FFFFFF] px-3 text-xs font-medium text-[#000000] transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Ask co-pilot</span>
-          </button>
+          <div>
+            {messages.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPresets(!showPresets);
+                  if (!showPresets)
+                    endRef.current?.closest(".feed")?.scrollTo(0, 0);
+                }}
+                aria-expanded={showPresets}
+              >
+                {showPresets ? "Hide" : "Show"} suggestions
+              </button>
+            ) : (
+              <span>Shift + Enter for a new line</span>
+            )}
+            <button
+              className="primary"
+              aria-label="Send message"
+              disabled={isLoading || !input.trim()}
+            >
+              <ArrowUp size={18} />
+            </button>
+          </div>
         </div>
+        <p>Chat requires a configured AI provider. Check results.</p>
       </form>
     </section>
   );
