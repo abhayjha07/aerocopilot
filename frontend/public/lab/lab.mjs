@@ -38,12 +38,18 @@ form.insertAdjacentHTML(
   "beforeend",
   "<button>Explore 4,896 designs →</button>",
 );
+let previous;
+function markStale(){
+ $("stale").hidden=!g;
+ for(const id of ["save","export","csv","json","pin"])$(id).disabled=true;
+}
 function solve(revision) {
   worker?.terminate();
-  m = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, +v]));
-  $("results").hidden = $("details").hidden = $("save").disabled = true;
+  const draft = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, +v]));
+  markStale();
   $("status").textContent = "Running seeded simulations…";
-  $("pending").hidden = false;
+  $("pending").hidden = !!g;
+ document.querySelector("progress").value=0;
   worker = new Worker("./worker.mjs", { type: "module" });
   worker.onerror = () => {
     $("pending").hidden = true;
@@ -56,7 +62,7 @@ function solve(revision) {
       return;
     }
     $("pending").hidden = true;
-    run = data;
+
     $("status").textContent =
       data.feasible.length +
       " feasible. Rejected by stall cap: " +
@@ -64,16 +70,21 @@ function solve(revision) {
       ". By cruise margin: " +
       data.rejected.cruise +
       ".";
-    if (!run.front.length) {
+    if (!data.front.length) {
       $("status").textContent += " Increase span or reduce gross mass.";
       return;
     }
+    previous=g;
+    m=draft;
+    run=data;
+    $("stale").hidden=true;
+    for(const id of ["export","csv","json","pin"])$(id).disabled=false;
     $("results").hidden = $("details").hidden = $("save").disabled = false;
     $("mode").options[1].disabled = !run.robust.length;
-    $("mode").selectedIndex = run.robust.length ? revision?.mode || 0 : 0;
+    $("mode").selectedIndex = run.robust.length ? revision?.mode ?? mode() : 0;
     choose(revision?.index);
   };
-  worker.postMessage(m);
+  worker.postMessage(draft);
 }
 form.onsubmit = (e) => {
   e.preventDefault();
@@ -83,7 +94,7 @@ form.oninput = () => {
   $("pending").hidden = true;
   $("status").textContent = "Inputs changed. Run again to update results.";
   worker?.terminate();
-  $("results").hidden = $("details").hidden = $("save").disabled = true;
+  markStale();
 };
 function choose(index) {
   front = mode() ? run.robust : run.front;
@@ -194,6 +205,7 @@ $("view").onclick = () => {
   pitch = Math.PI / 2;
   draw();
 };
+const signed=x=>(x>0?"+":"")+fmt(x,2);
 let pinned;
 function update() {
   g = front[+$("pick").value];
@@ -203,14 +215,20 @@ function update() {
   $("title").textContent =
     fmt(g.span, 2) + " m wing · AR " + g.ar + " · taper " + g.taper;
   draw();
+  $("verdict").className=r.fail>.05?"warn":"pass";
+  $("verdict").textContent=(r.fail>.05?"Above 5% limit":"Within 5% limit")+" · "+fmt(r.fail*100)+"% missed a speed constraint ("+Math.round(r.fail*512)+"/512)";
+  $("basis").textContent="Nominal cruise: "+fmt(m.energy*.8,2)+" usable Wh ÷ "+fmt(g.power,2)+" W × 60 = "+fmt(g.minutes)+" min. P05 endurance: "+fmt(r.low)+" min across 512 trials, including failed trials. Cruise must reach 1.3 × stall speed. Assumed maximum lift coefficient 1.35. Estimates only.";
   $("stats").innerHTML = [
-    [fmt(g.minutes) + " min", "Endurance"],
+    [fmt(mode()?r.low:g.minutes)+" min",mode()?"P05 endurance":"Nominal endurance"],
+ [fmt(mode()?g.minutes:r.low)+" min",mode()?"Nominal endurance":"P05 endurance"],
     [fmt(g.range) + " km", "Still air"],
     [fmt(g.stall) + " m/s", "Stall estimate"],
-    [fmt(g.power) + " W", "Cruise power"],
+
   ]
     .map(([v, k]) => "<div><b>" + v + "</b>" + k + "</div>")
     .join("");
+  if(previous)$("stats").insertAdjacentHTML("beforeend",'<span class="change">Since last run · nominal '+signed(g.minutes-previous.minutes)+' min · stall '+signed(g.stall-previous.stall)+' m/s</span>');
+  $("pick").setAttribute("aria-valuetext", $("title").textContent);
   const point = (h) => [h.span, mode() ? h.low : h.minutes];
   $("plot").innerHTML = graph(
     [
@@ -219,7 +237,7 @@ function update() {
       ["#ed5b29", [point(g)], 8],
     ],
     "Span (m)",
-    "Minutes",
+    mode()?"P05 minutes":"Nominal minutes",
     true,
   );
   $("explain").textContent =
@@ -235,7 +253,7 @@ function update() {
     fmt(r.high) +
     " min</h2>5th to 95th percentile<p>" +
     fmt(100 * r.fail) +
-    '% missed a speed constraint. Endurance includes failed samples.</p><meter max="1" value="' +
+    '% missed a speed constraint. Endurance includes failed samples.</p><meter low="0.05" high="0.051" optimum="0" max="1" value="' +
     r.fail +
     '"></meter><h3>Endurance sensitivity</h3>' +
     r.sensitivity
@@ -297,7 +315,7 @@ function update() {
       "Minutes",
       "Charge %",
     ) +
-    "L/D · " +
+    "Cruise power · "+fmt(g.power)+" W<br>L/D · " +
     fmt(g.ld) +
     "<br>Wing incidence to flow · " +
     fmt(g.alpha) +
@@ -448,7 +466,7 @@ function compare() {
       "Span (m)",
       "−Chord position (m)",
     ) +
-    "<p>Current (teal) against pinned (orange) · " +
+    "<p>Current (teal) against pinned (orange) · nominal " +
     delta(g.minutes - pinned.g.minutes) +
     " min · " +
     delta(g.span - pinned.g.span) +

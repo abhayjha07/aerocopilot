@@ -585,3 +585,10 @@ footer span {
     min-height: 245px;
   }
 }
+#verdict,#stale,.basis{padding:11px 15px;font-weight:600;border-radius:14px;margin-bottom:12px;font-size:14px}
+.warn,#stale{background:#ffe1cd;color:#8a3218}
+.pass{background:#ceefdf;color:#155c4a}
+.basis{background:#ffffff90}
+.change{grid-column:1/-1;font-size:14px}
+button:disabled{opacity:.55;cursor:default}
+#stale{position:sticky;top:0;z-index:3}
