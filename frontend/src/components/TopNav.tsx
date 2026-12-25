@@ -34,7 +34,7 @@ export function TopNav({
         </svg>
         AeroCopilot
       </h1>
-      <span className="descriptor">Aerodynamics workbench</span>
+      <a href="/lab/index.html" style={{whiteSpace:"nowrap", fontWeight:700}}>Flight Lab ↗</a>
       <button
         className="health"
         onClick={onRefreshHealth}

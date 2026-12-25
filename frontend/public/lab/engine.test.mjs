@@ -28,3 +28,8 @@ test('repeatable risk and bounded cantilever reaction',()=>{
  const b=beam(defaults,g)
  assert.ok(b.moment>0 && b.moment<defaults.mass*9.81*g.span/4 && b.deflection>0)
 })
+import {section,inverse} from './section.mjs'
+test('thin airfoil symmetry and inverse round trip',()=>{
+ assert.equal(section(0,.4,0).cl,0)
+ assert.ok(Math.abs(section(inverse(.6,.4,2),.4,2).cl-.6)<1e-9)
+})

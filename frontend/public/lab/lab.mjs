@@ -1,0 +1,134 @@
+import {defaults,risk,beam} from './engine.mjs'
+import {render,stl} from './mesh.mjs'
+const $=id=>document.getElementById(id)
+const fmt=(x,n=1)=>x.toFixed(n)
+const fields={mass:['Mass · kg',.5,20],span:['Span cap · m',1,4],stall:['Stall cap · m/s',5,18],energy:['Energy · Wh',10,500],altitude:['Altitude · m',0,4000]}
+let m,run,g,worker,yaw=.58,pitch=.62,front
+const mode=()=>$('mode').selectedIndex
+const form=$('brief')
+for(const [key,[label,min,max]] of Object.entries(fields)){
+ form.insertAdjacentHTML('beforeend','<label>'+label+'<input name="'+key+'" type="number" min="'+min+'" max="'+max+'" required step="any" value="'+defaults[key]+'"></label>')
+}
+form.insertAdjacentHTML('beforeend','<button>Explore 4,896 designs →</button>')
+function solve(revision){
+ worker?.terminate()
+ m=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,+v]))
+ $('results').hidden=$('details').hidden=$('save').disabled=true
+ $('status').textContent='Running seeded simulations…'
+ worker=new Worker('./worker.mjs',{type:'module'})
+ worker.onerror=()=>{$('status').textContent='Simulation interrupted. Reload in a current browser.'}
+ worker.onmessage=({data})=>{
+  if(data.p){document.querySelector('progress').value=data.p;return}
+  run=data
+  $('status').textContent=data.feasible.length+' feasible. Rejected by stall cap: '+data.rejected.stall+'. By cruise margin: '+data.rejected.cruise+'.'
+  if(!run.front.length){$('status').textContent+=' Increase span or reduce gross mass.';return}
+  $('results').hidden=$('details').hidden=$('save').disabled=false
+  $('mode').options[1].disabled=!run.robust.length
+  $('mode').selectedIndex=run.robust.length?(revision?.mode||0):0
+  choose(revision?.index)
+ }
+ worker.postMessage(m)
+}
+form.onsubmit=e=>{e.preventDefault();solve()}
+form.oninput=()=>{$('status').textContent='Inputs changed. Run again to update results.';worker?.terminate();$('results').hidden=$('details').hidden=$('save').disabled=true}
+function choose(index){
+ front=mode()?run.robust:run.front
+ $('pick').max=front.length-1
+ $('pick').value=index??front.length-1
+ update()
+}
+$('mode').onchange=()=>choose()
+$('pick').oninput=update
+function graph(series,xlabel,ylabel,click=false){
+ const pts=series.flatMap(s=>s[1])
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
+ const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys)
+ const X=x=>60+450*(x-xmin)/(xmax-xmin||1)
+ const Y=y=>195-150*(y-ymin)/(ymax-ymin||1)
+ const num=x=>+x.toPrecision(3)
+ let html='<svg viewBox="0 0 550 244" role="img" aria-label="'+ylabel+' by '+xlabel+'"><g fill="#36546b" font-size="16"><text x="60" y="21">'+ylabel+'</text><text x="60" y="225">'+num(xmin)+'</text><text x="260" y="225">'+xlabel+'</text><text x="480" y="225">'+num(xmax)+'</text>'
+ for(let i=0;i<=3;i++){
+  const y=ymin+(ymax-ymin)*i/3
+  html+='<text x="2" y="'+Y(y)+'">'+num(y)+'</text><path stroke="#dae6ec" d="M60 '+Y(y)+'h450"/>'
+ }
+ for(const [color,points,r,line] of series){
+  if(line)html+='<polyline fill="none" stroke="'+color+'" stroke-width="3" points="'+points.map(([x,y])=>X(x)+','+Y(y)).join(' ')+'"/>'
+  html+=points.map(([x,y])=>'<circle fill="'+color+'" cx="'+X(x)+'" cy="'+Y(y)+'" r="'+r+'"/>').join('')
+ }
+ if(click)$('plot').onclick=e=>{
+  const box=$('plot').querySelector('svg').getBoundingClientRect()
+  const target=(e.clientX-box.left)*550/box.width
+  $('pick').value=front.map(h=>Math.abs(X(h.span)-target)).reduce((j,d,i,a)=>d<a[j]?i:j,0)
+  update()
+ }
+ return html+'</g></svg>'
+}
+function draw(){if(g)render($('plane'),g,yaw,pitch)}
+$('plane').onpointerdown=e=>$('plane').setPointerCapture(e.pointerId)
+$('plane').onpointermove=e=>{
+ if($('plane').hasPointerCapture(e.pointerId)){yaw+=e.movementX*.01;pitch=Math.min(1.57,Math.max(.1,pitch+e.movementY*.01));draw()}
+}
+$('plane').onkeydown=e=>{
+ if(e.key.startsWith('Arrow')){
+ e.preventDefault()
+ yaw+=e.key==='ArrowLeft'?-.15:e.key==='ArrowRight'?.15:0
+ pitch=Math.min(1.57,Math.max(.1,pitch+(e.key==='ArrowUp'?.15:e.key==='ArrowDown'?-.15:0)))
+ draw()
+ }}
+$('view').onclick=()=>{yaw=0;pitch=Math.PI/2;draw()}
+function update(){
+ g=front[+$('pick').value]
+ const r=risk(m,g),b=beam(m,g)
+ $('title').textContent=fmt(g.span,2)+' m wing · AR '+g.ar+' · taper '+g.taper
+ draw()
+ $('stats').innerHTML=[[fmt(g.minutes)+' min','Endurance'],[fmt(g.range)+' km','Still air'],[fmt(g.stall)+' m/s','Stall estimate'],[fmt(g.power)+' W','Cruise power']].map(([v,k])=>'<div><b>'+v+'</b>'+k+'</div>').join('')
+ const point=h=>[h.span,mode()?h.low:h.minutes]
+ $('plot').innerHTML=graph([[ '#b1cbd6',mode()?[]:run.feasible.map(point),2],['#007f80',front.map(point),4,true],['#ed5b29',[point(g)],8]],'Span (m)','Minutes',true)
+ $('explain').textContent='Select a point on the teal frontier. '+(mode()?'At most 5% of samples miss the stall or cruise margin.':'Grey points are feasible alternatives. Orange marks your selection.')+(!run.robust.length?' No design passed the robust filter.':'')
+ $('details').innerHTML='<article><small>STRESS TEST / 512 RUNS</small><h2>'+fmt(r.low)+'–'+fmt(r.high)+' min</h2>5th to 95th percentile<p>'+fmt(100*r.fail)+'% missed a speed constraint. Endurance includes failed samples.</p><meter max="1" value="'+r.fail+'"></meter><h3>Endurance sensitivity</h3>'+r.sensitivity.map(([k,d])=>k+' · '+(d>0?'+':'')+fmt(d)+' min').join('<br>')+'<p>Mean change between the upper and lower halves of each input range. Independent uniform variation, seed 711.</p><details><summary>Input ranges</summary><p>Mass ±8%, altitude ±250 m, energy ±12%, area ±2%, drag ±15%, efficiency ±8%, maximum lift coefficient ±10%.</p></details></article>'+
+ '<article><small>WING / 1 G</small><h2>Span loading</h2>'+graph([['#087f80',g.load.map((v,i)=>[i*2.5,v]),1,true]],'Semi-span %','Relative lift')+
+ 'Root moment · '+fmt(b.moment)+' N m<br>Root stress · '+fmt(b.stress)+' MPa<br>Tip deflection · '+fmt(b.deflection)+' mm<p>Ideal cantilever with 12/10 mm tube, E = 70 GPa. No safety assessment.</p></article>'+
+ '<article><small>CRUISE / '+g.speed+' M/S</small><h2>Battery remaining</h2>'+graph([['#087f80',[[0,100],[g.minutes,20]],3,true]],'Minutes','Charge %')+'L/D · '+fmt(g.ld)+'<br>Wing incidence to flow · '+fmt(g.alpha)+'°<p>Steady cruise to 20% reserve. Constant mass, assumed drag and efficiency. Body and tail geometry illustrative.</p></article>'
+}
+function download(name,data){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('export').onclick=()=>download('concept.stl',stl(g))
+$('json').onclick=()=>download('flight.json',JSON.stringify({version:1,seed:711,m,g,risk:risk(m,g),beam:beam(m,g),rejected:run.rejected},null,2))
+$('csv').onclick=()=>{
+ const keys=Object.keys(g).filter(k=>!['load','low'].includes(k))
+ download('feasible.csv',[keys,...run.feasible.map(h=>keys.map(k=>h[k]))].join('\n'))
+}
+const revisions=JSON.parse(localStorage.getItem('flight.v1')||'[]')
+function list(){
+ $('history').length=1
+ revisions.forEach((v,i)=>$('history').add(new Option(v.name+' · '+(i+1),i)))
+}
+list()
+$('save').onclick=()=>{
+ const name=prompt('Revision name','Mission')
+ if(!name)return
+ revisions.push({m,name,index:+$('pick').value,mode:mode()})
+ localStorage.setItem('flight.v1',JSON.stringify(revisions));list();$('history').selectedIndex=revisions.length
+}
+$('history').onchange=()=>{
+ const v=revisions[$('history').selectedIndex-1]
+ if(v){for(const [k,x] of Object.entries(v.m))form.elements[k].value=x;solve(v)}
+}
+solve()
+fetch('./validation.json').then(res=>res.json()).then(rows=>{
+ for(const i of [1,2]){
+ const mae=a=>fmt(a.reduce((s,p)=>s+Math.abs(p[i]-p[i+2]),0)/a.length,5)
+ $('validation').insertAdjacentHTML('beforeend','<div>'+graph([['#007f80',rows.map(p=>[p[0],p[i+2]]),2,true],['#ed5b29',rows.map(p=>[p[0],p[i]]),4]],'Angle (°)',i===1?'Lift coefficient':'Drag coefficient')+'Measured dots · NeuralFoil line<p>Mean absolute error through 10°: '+mae(rows.filter(p=>p[0]<=10))+' · above 10°: '+mae(rows.filter(p=>p[0]>10))+'</p></div>')
+ }
+})
+import {section,inverse} from './section.mjs'
+$('section').onsubmit=e=>{
+ e.preventDefault()
+ const pos=+$('location').value/100,angle=+$('angle').value,target=+$('target').value
+ const c=inverse(target,pos,angle)
+ const s=section(c,pos,angle)
+ $('fit').textContent='Camber '+fmt(c*100,2)+'% · CL '+fmt(s.cl,3)+' · Quarter-chord Cm '+fmt(s.cm,3)+(Math.abs(s.cl-target)>.001?' · Target outside the 0–9% camber range':'')
+ $('curves').innerHTML=graph([['#087f80',s.points.map(([x,y])=>[x,100*y]),1,true]],'x/c','Mean line (%)')+graph([['#ed5b29',s.pressure,1,true]],'x/c','ΔCp')
+}
+$('section').requestSubmit()
