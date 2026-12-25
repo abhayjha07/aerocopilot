@@ -514,6 +514,7 @@ if (
     e.preventDefault();
     send("lab-close");
   };
+  if(new URLSearchParams(location.search).has("pages")) $("ask").textContent="View mission summary ↗";
   $("ask").hidden = false;
   $("ask").onclick = () => {
     const r = risk(m, g);

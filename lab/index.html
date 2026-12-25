@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Flight Lab · AeroCopilot</title
+  ><link rel="stylesheet" href="lab.css" /><link
+    rel="stylesheet"
+    href="studio.css"
+  />
+  <header>
+    <strong
+      ><svg width="33" height="33" viewBox="0 0 40 40" aria-hidden="true">
+        <path fill="#fa775f" d="M1 29 32 4l-7 31-6-10 7-13L12 29Z" />
+        <path fill="#ffca74" d="m13 35 6-9 3 5Z" /></svg
+      >AeroCopilot</strong
+    ><span class="lab-name">Flight Lab</span>
+    <a id="back" href="../">← Workbench</a
+    ><button disabled id="save">Save revision</button
+    ><select aria-label="Revisions" id="history">
+      <option>Revisions</option>
+    </select>
+    <button id="manage">Library</button>
+  </header>
+  <dialog id="library" aria-labelledby="libraryTitle">
+    <button id="closeLibrary">Close</button>
+    <h2 id="libraryTitle">Flight library</h2>
+    <p>
+      Saved in this browser. Pin a wing before loading another revision to
+      compare them.
+    </p>
+    <form id="naming">
+      <label
+        >Revision name<input id="revisionName" required maxlength="60" /></label
+      ><button id="store">Save to library</button>
+    </form>
+    <label>Restore a run<input type="file" id="import" accept=".json" /></label>
+    <p role="alert" id="libraryError"></p>
+    <div id="saved"></div>
+  </dialog>
+  <nav aria-label="Flight Lab sections">
+    <a href="#briefing">Mission</a><a href="#results">Aircraft</a
+    ><a href="#space">Optimize</a><a href="#details">Stress test</a
+    ><a href="#camber">Section</a><a href="#tunnel">Validation</a>
+  </nav>
+  <a href="#results" id="summary" hidden></a>
+  <main>
+    <aside id="briefing">
+      <small>01 / REQUIREMENTS</small>
+      <h1>Mission brief</h1>
+      <details open id="requirements">
+        <summary>Edit inputs</summary>
+        <form id="brief"></form>
+      </details>
+      <progress max="1" value="0"></progress>
+      <p id="status" role="status"></p>
+      <p>
+        Enter gross mass including the battery. Energy and propulsion are
+        independent assumptions. Check physical feasibility separately.
+      </p>
+    </aside>
+    <article id="pending" hidden aria-hidden="true">
+      <svg viewBox="0 0 40 40">
+        <path fill="#ffedcc" d="M1 29 32 4l-7 31-6-10 7-13L12 29Z" />
+        <path fill="#ff9864" d="m13 35 6-9 3 5Z" />
+      </svg>
+      Exploring wing designs…
+    </article>
+    <section id="results" hidden>
+      <div id="stale" role="status" hidden>
+        Previous run · Recalculate to apply edits
+      </div>
+      <article class="stage">
+        <div class="sky" aria-hidden="true"></div>
+        <small>02 / CONCEPT MODEL</small>
+        <h2 id="title"></h2>
+        <canvas
+          width="1280"
+          height="840"
+          id="plane"
+          tabindex="0"
+          role="img"
+          aria-label="Concept aircraft. Drag or use arrow keys to orbit"
+        ></canvas>
+        <div class="camera">
+          <button id="home" aria-label="Reset camera">Orbit</button
+          ><button id="side">Side</button
+          ><button id="dimension" aria-pressed="false">Span</button
+          ><button id="wire" aria-pressed="false">Mesh</button>
+        </div>
+        <footer>
+          <button id="view">Top view</button> <span>Drag to orbit</span>
+          <button id="export">STL ↓</button>
+        </footer>
+      </article>
+      <button hidden id="ask">Review with Copilot ↗</button>
+      <div id="verdict" role="status"></div>
+      <div id="stats"></div>
+      <details class="basis">
+        <summary>Calculation & assumptions</summary>
+        <p id="basis"></p>
+      </details>
+      <article>
+        <small>TRADE STUDY</small>
+        <h2>Compare wings</h2>
+        <button id="pin">Pin current wing</button>
+        <button id="compact">Shortest span</button>
+        <button id="long">Longest endurance</button>
+        <div id="compare" aria-live="polite"></div>
+      </article>
+      <article id="space">
+        <small>03 / DESIGN SPACE</small>
+        <h2>Span vs endurance</h2>
+        <select aria-label="Objective" id="mode">
+          <option>Nominal · minutes</option>
+          <option>Robust · 5th percentile minutes</option>
+        </select>
+        <div id="plot"></div>
+        <input type="range" id="pick" min="0" aria-label="Frontier design" />
+        <p id="explain"></p>
+        <button id="csv">Feasible designs ↓</button>
+        <button id="json">Run JSON ↓</button>
+      </article>
+    </section>
+    <div id="details" hidden></div>
+    <article class="wide" id="camber">
+      <small>04 / SECTION DESIGN</small>
+      <h2>Inverse camber design</h2>
+      <form id="section">
+        <label
+          >Target lift coefficient<input
+            id="target"
+            type="number"
+            step=".01"
+            min="0"
+            max="1.4"
+            value=".6"
+            required
+        /></label>
+        <label
+          >Peak camber location (% chord)<input
+            id="location"
+            type="number"
+            min="10"
+            max="90"
+            value="40"
+            required
+        /></label>
+        <label
+          >Incidence (degrees)<input
+            id="angle"
+            type="number"
+            step=".1"
+            min="-5"
+            max="8"
+            value="2"
+            required /></label
+        ><button>Fit camber</button>
+      </form>
+      <p id="fit"></p>
+      <div id="curves"></div>
+      <p>
+        Thin airfoil theory with a two-term pressure approximation. Leading edge
+        omitted from pressure plot. This isolated experiment does not change the
+        wing search.
+      </p>
+    </article>
+    <article class="wide" id="tunnel">
+      <small>05 / WIND TUNNEL</small>
+      <h2>NACA 0012 · measured vs predicted</h2>
+      <div id="validation"></div>
+      <p>
+        <a
+          href="https://tmbwg.github.io/turbmodels/NACA0012_validation/CLCD_Ladson_expdata.dat"
+          >Ladson, NASA TM 4074</a
+        >
+        · 80 grit, Re 6 million, Mach 0.15. NeuralFoil assumes transition at 5%
+        chord. This section benchmark does not validate the aircraft model.
+      </p>
+    </article>
+  </main>
+  <script type="module" src="lab.mjs"></script>
+</html>
