@@ -1,5 +1,6 @@
 "use client";
 
+import Threads from "./bits/Threads";
 import { memo, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 const Answer = dynamic(() => import("./Answer"), {
@@ -204,6 +205,7 @@ export function ChatPanel({
                     " · illustrative section extrusion"
                   }
                 >
+                  <div aria-hidden="true" className="streamlines"><Threads color="#b59afe" accentColor="#ffa773" enableMouseInteraction lineCount={18} speed={0.4} /></div>
                   <SectionMesh profile={profile} />
                 </figure>
               )}

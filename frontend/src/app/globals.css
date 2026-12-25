@@ -1663,3 +1663,9 @@ main.select-none .assistant-pane {
 dialog.lab-window:modal{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#211c32}
 .lab-window iframe{display:block;border:0;width:100%;height:100%}
 @media(max-width:1180px){.flight-link span:last-child{display:none}}
+.sky-glow,.streamlines{position:absolute;inset:0;pointer-events:none;opacity:.57;mix-blend-mode:screen}
+.sky-glow{z-index:-1;mask-image:linear-gradient(90deg,transparent 15%,#000 64%,#0008)}
+.welcome figure{position:relative}
+.streamlines{opacity:.42}
+.welcome .mesh{position:relative}
+@media(prefers-reduced-motion:reduce){.sky-glow,.streamlines{display:none}}

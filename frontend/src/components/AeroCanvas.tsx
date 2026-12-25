@@ -1,5 +1,6 @@
 "use client";
 
+import Aurora from "./bits/Aurora";
 import { Tunnel } from "./Tunnel";
 import { useEffect, useMemo, useState } from "react";
 import type { Data } from "plotly.js";
@@ -315,6 +316,7 @@ export function AeroCanvas({
       >
         {activeTab === "geometry" && intro ? (
           <div className="opening">
+            <div aria-hidden="true" className="sky-glow"><Aurora dpr={1} speed={0.55} colorStops={["#8263ee","#f674ac","#ffcb79"]} mouseInteraction /></div>
             <svg
               aria-hidden="true"
               className="flyby"
