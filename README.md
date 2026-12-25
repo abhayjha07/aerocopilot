@@ -6,6 +6,7 @@
 <p align="center"><img src="docs/images/stack.svg" width="535" alt="Next.js · FastAPI · NeuralFoil · AeroSandbox · PostgreSQL"></p>
 
 <p align="center">
+  <a href="https://abhayjha07.github.io/aerocopilot/"><strong>Launch live demo</strong></a> ·
   <a href="#flight-lab">Flight Lab</a> ·
   <a href="#demonstrations">Demos</a> ·
   <a href="#gallery">Gallery</a> ·
@@ -43,6 +44,8 @@ AeroCopilot connects section data, finite-wing analysis and mission constraints 
 | What should travel with the design? | Save a draft locally, pin a baseline, compare a variant, then export the solved case as a PDF report or XFLR5 bundle. |
 
 ## Flight Lab
+
+[Open Flight Lab in your browser](https://abhayjha07.github.io/aerocopilot/). Explore wing designs, compare endurance and export results without signing in. The full workbench with Copilot, the airfoil catalogue and the VLM solver runs locally.
 
 ![Flight Lab showing the selected aircraft, constraints and span loading](docs/images/flight-lab.png)
 
