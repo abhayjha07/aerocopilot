@@ -14,3 +14,4 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: cd backend && python -m pytest -q
       - run: cd frontend && npm ci && npm run typecheck && npm run build
+      - run: node --test frontend/public/lab/engine.test.mjs

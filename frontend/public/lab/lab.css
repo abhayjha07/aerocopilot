@@ -1,1 +1,179 @@
-*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#132f44;font:15px system-ui}header,footer,label,#stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:#102a40;color:white;padding:16px 4%}strong{font-size:20px}#save,footer button:last-child,label input{margin-left:auto}main{display:grid;grid-template-columns:260px minmax(0,1fr) 310px;gap:18px;margin:28px auto;padding:0 3%;max-width:1550px}aside,article,#stats{padding:22px;border-radius:16px;background:white;border:1px solid #d8e2e9;margin-bottom:16px;min-width:0}aside{align-self:start}h1,h2{margin:7px 0 16px;letter-spacing:-.04em}small{font: bold 12px monospace;letter-spacing:.1em;color:#097674}button,input,select{font:inherit;border-radius:8px;padding:10px;border:1px solid #bccfd9;max-width:100%;background:white;color:#173b57}button,select{cursor:pointer}button:hover,form button{background:#096e70;color:white}label{margin:14px 0}label input{width:88px}progress,form button,svg,input[type=range]{width:100%;accent-color:#007f80}progress{height:6px;margin-top:14px}p,footer{font-size:14px;line-height:1.55;color:#496076}a{color:#007475}.stage{background:radial-gradient(#adc7d3 1px,transparent 1px) 0 0/18px 18px,#e1edf3}#plane{touch-action:none;cursor:grab;display:block}#stats{justify-content:space-between}b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.wide{grid-column:1/-1}#validation,#curves{display:grid;grid-template-columns:1fr 1fr;gap:16px}#plot svg{cursor:crosshair}article button{margin-top:6px}section,#details{min-width:0}meter{width:100%}summary{cursor:pointer} @media(max-width:1100px){main{grid-template-columns:245px minmax(0,1fr)}#details{grid-column:1/-1}}@media(max-width:740px){main,#validation,#curves{display:block}header{gap:6px}#save{margin-left:0}aside,article{padding:16px}#stats>div{width:44%}}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #eef3f6;
+  color: #132f44;
+  font: 15px system-ui;
+}
+header,
+footer,
+label,
+#stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  background: #102a40;
+  color: white;
+  padding: 16px 4%;
+}
+strong {
+  font-size: 20px;
+}
+#save,
+footer button:last-child,
+label input {
+  margin-left: auto;
+}
+main {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 310px;
+  gap: 18px;
+  margin: 28px auto;
+  padding: 0 3%;
+  max-width: 1550px;
+}
+aside,
+article,
+#stats {
+  padding: 22px;
+  border-radius: 16px;
+  background: white;
+  border: 1px solid #d8e2e9;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+aside {
+  align-self: start;
+}
+h1,
+h2 {
+  margin: 7px 0 16px;
+  letter-spacing: -0.04em;
+}
+small {
+  font: bold 12px monospace;
+  letter-spacing: 0.1em;
+  color: #097674;
+}
+button,
+input,
+select {
+  font: inherit;
+  border-radius: 8px;
+  padding: 10px;
+  border: 1px solid #bccfd9;
+  max-width: 100%;
+  background: white;
+  color: #173b57;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:hover,
+form button {
+  background: #096e70;
+  color: white;
+}
+label {
+  margin: 14px 0;
+}
+label input {
+  width: 88px;
+}
+progress,
+form button,
+svg,
+input[type="range"] {
+  width: 100%;
+  accent-color: #007f80;
+}
+progress {
+  height: 6px;
+  margin-top: 14px;
+}
+p,
+footer {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #496076;
+}
+a {
+  color: #007475;
+}
+.stage {
+  background:
+    radial-gradient(#adc7d3 1px, transparent 1px) 0 0/18px 18px,
+    #e1edf3;
+}
+#plane {
+  touch-action: none;
+  cursor: grab;
+  display: block;
+}
+#stats {
+  justify-content: space-between;
+}
+b {
+  display: block;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.wide {
+  grid-column: 1/-1;
+}
+#validation,
+#curves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+#plot svg {
+  cursor: crosshair;
+}
+article button {
+  margin-top: 6px;
+}
+section,
+#details {
+  min-width: 0;
+}
+meter {
+  width: 100%;
+}
+summary {
+  cursor: pointer;
+}
+@media (max-width: 1100px) {
+  main {
+    grid-template-columns: 245px minmax(0, 1fr);
+  }
+  #details {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 740px) {
+  main,
+  #validation,
+  #curves {
+    display: block;
+  }
+  header {
+    gap: 6px;
+  }
+  #save {
+    margin-left: 0;
+  }
+  aside,
+  article {
+    padding: 16px;
+  }
+  #stats > div {
+    width: 44%;
+  }
+}

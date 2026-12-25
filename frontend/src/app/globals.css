@@ -1308,3 +1308,18 @@ main.select-none .assistant-pane {
     gap: 6px;
   }
 }
+
+.flight-link {
+  white-space: nowrap;
+  color: #75e6ee;
+  font-weight: 700;
+  padding-block: 10px;
+}
+@media (max-width: 480px) {
+  .flight-link span, .topbar h1 svg { display: none; }
+}
+@media (max-height: 520px) and (width < 1024px) {
+  .topbar .flight-link { margin-right: auto; }
+  .topbar .health { display: none; }
+  .mobile-switch { left: 39%; width: 25%; }
+}

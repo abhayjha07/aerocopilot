@@ -41,6 +41,26 @@ AeroCopilot connects section data, finite-wing analysis and mission constraints 
 | What changes in three dimensions? | Solve the wing and tail with AeroSandbox. Inspect spanwise loading, induced drag, stability checks and a first-order flight envelope. |
 | What should travel with the design? | Save a draft locally, pin a baseline, compare a variant, then export the solved case as a PDF report or XFLR5 bundle. |
 
+## Flight Lab
+
+![Flight Lab showing the selected aircraft, constraints and span loading](docs/images/flight-lab.png)
+
+Run `python3 -m http.server 8150 --bind 127.0.0.1 -d frontend/public` and open [Flight Lab](http://localhost:8150/lab/). The guest lab runs in the browser without a database or API keys. You can also open it from the workbench header.
+
+1. Run the default mission and pin the longest-endurance wing.
+2. Switch to robust ranking and compare the outlines. Drag the aircraft to orbit. Use the slider to trade span for endurance.
+3. Save a named revision locally or export the run as JSON, the feasible set as CSV or the concept mesh as STL in millimetres.
+
+The grid combines 17 spans, nine aspect ratios, four tapers and eight speeds. A 12-mode symmetric lifting-line solver estimates induced drag. Screening assumes maximum lift coefficient 1.35, cruise speed at least 1.3 times stall speed, a simplified efficiency curve and 20% battery reserve. The robust frontier maximizes fifth-percentile endurance at each span budget with at most 5% speed-constraint failures in 512 seeded trials. These are conceptual estimates. The model does not check battery fit, structural safety or flight readiness.
+
+In the full workbench, ask Copilot to optimize wing taper for a trainer at 2 kg, 180 cm maximum span, 16 m/s cruise and 10 m/s target stall. This separate tool compares three VLM solutions and reports warnings.
+
+### Reproduce the benchmark
+
+Run `cd backend && python benchmark.py` with backend dependencies installed. The [Ladson wind-tunnel data](https://tmbwg.github.io/turbmodels/NACA0012_validation/CLCD_Ladson_expdata.dat) cover NACA 0012 at Mach 0.15 and Reynolds number 6 million. Using the 80-grit series and assumed 5% transition, NeuralFoil 0.3.3 with AeroSandbox 4.2.10 gave mean absolute lift coefficient errors of 0.02684 through 10° and 0.13670 above 10°. This comparison only covers the section model.
+
+Run `node --test frontend/public/lab/engine.test.mjs` from the repository root. With Chrome, frontend dependencies and the guest server running, use `node frontend/tests/lab.mjs` for browser checks.
+
 ## Demonstrations
 
 ### Inspect the solved aircraft
@@ -319,7 +339,7 @@ These local results cover the [interactive redesign](https://github.com/abhayjha
 
 | Check | Observed result |
 | --- | --- |
-| [Backend regression suite](backend/tests) | **29 passed** across solver, request handling, AI grounding, fallback and PDF plotting tests |
+| [Backend regression suite](backend/tests) | **32 passed** across solver, request handling, AI grounding, fallback and PDF plotting tests |
 | [Browser smoke test](frontend/tests/smoke.mjs) | Passed against development and production servers in Chrome, including linked hover, draft restoration, export guards and A/B solving |
 | Layout | Checked widths of 375, 390, 430, 768, 1024, 1280, 1440 and 1920 px plus 844 × 390 landscape |
 | TypeScript and Next.js | Type check and production build passed. Reported first-load JS fell from 181 kB to 145 kB, about 20% across the two local builds. |
@@ -355,7 +375,7 @@ For a production-mode smoke check, start the API with the manual command above a
 
 ## Roadmap
 
-Potential follow-up work includes comparing predictions with measured polar datasets, automating native XFLR5 import checks, testing additional browser engines and supporting multiple named drafts.
+Potential follow-up work includes expanding the measured polar benchmark to additional sections, automating native XFLR5 import checks, testing additional browser engines and supporting multiple named drafts.
 
 ## Credits and licensing
 

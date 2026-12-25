@@ -1,28 +1,125 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flight Lab · AeroCopilot</title><link rel="stylesheet" href="lab.css">
-<header><strong>◢ AeroCopilot</strong> / Flight Lab <button id="save">Save revision</button><select aria-label="Revisions" id="history"><option>Revisions</option></select></header>
-<main>
-<aside><small>01 / REQUIREMENTS</small><h1>Mission brief</h1>
-<form id="brief"></form><progress max="1" value="0"></progress><p id="status" role="status"></p>
-<p>Enter gross mass including the battery. Energy and propulsion are independent assumptions. Check physical feasibility separately.</p>
-</aside>
-<section id="results" hidden>
-<article class="stage"><small>02 / CONCEPT MODEL</small><h2 id="title"></h2>
-<svg id="plane" tabindex="0" role="img" aria-label="Concept aircraft. Drag or use arrow keys to orbit" viewBox="0 0 640 420"></svg>
-<footer><button id="view">Top view</button> Drag to orbit <button id="export">STL ↓</button></footer></article>
-<div id="stats"></div>
-<article><small>03 / DESIGN SPACE</small><h2>Span vs endurance</h2>
-<select aria-label="Objective" id="mode"><option>Nominal · minutes</option><option>Robust · 5th percentile minutes</option></select>
-<div id="plot"></div><input type="range" id="pick" min="0" aria-label="Frontier design"><p id="explain"></p>
-<button id="csv">Feasible designs ↓</button> <button id="json">Run JSON ↓</button></article>
-</section>
-<div id="details" hidden></div>
-<article class="wide"><small>04 / SECTION DESIGN</small><h2>Inverse camber design</h2>
-<form id="section"><label>Target lift coefficient<input id="target" type="number" step=".01" min="0" max="1.4" value=".6" required></label>
-<label>Peak camber location (% chord)<input id="location" type="number" min="10" max="90" value="40" required></label>
-<label>Incidence (degrees)<input id="angle" type="number" step=".1" min="-5" max="8" value="2" required></label><button>Fit camber</button></form>
-<p id="fit"></p><div id="curves"></div><p>Thin airfoil theory with a two-term pressure approximation. Leading edge omitted from pressure plot. This isolated experiment does not change the wing search.</p></article>
-<article class="wide"><small>05 / WIND TUNNEL</small><h2>NACA 0012 · measured vs predicted</h2>
-<div id="validation"></div>
-<p><a href="https://tmbwg.github.io/turbmodels/NACA0012_validation/CLCD_Ladson_expdata.dat">Ladson, NASA TM 4074</a> · 80 grit, Re 6 million, Mach 0.15. NeuralFoil assumes transition at 5% chord. This section benchmark does not validate the aircraft model.</p></article>
-</main><script type="module" src="lab.mjs"></script></html>
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Flight Lab · AeroCopilot</title
+  ><link rel="stylesheet" href="lab.css" />
+  <header>
+    <strong>◢ AeroCopilot</strong> / Flight Lab
+    <button id="save">Save revision</button
+    ><select aria-label="Revisions" id="history">
+      <option>Revisions</option>
+    </select>
+  </header>
+  <main>
+    <aside>
+      <small>01 / REQUIREMENTS</small>
+      <h1>Mission brief</h1>
+      <form id="brief"></form>
+      <progress max="1" value="0"></progress>
+      <p id="status" role="status"></p>
+      <p>
+        Enter gross mass including the battery. Energy and propulsion are
+        independent assumptions. Check physical feasibility separately.
+      </p>
+    </aside>
+    <section id="results" hidden>
+      <article class="stage">
+        <small>02 / CONCEPT MODEL</small>
+        <h2 id="title"></h2>
+        <svg
+          id="plane"
+          tabindex="0"
+          role="img"
+          aria-label="Concept aircraft. Drag or use arrow keys to orbit"
+          viewBox="0 0 640 420"
+        ></svg>
+        <footer>
+          <button id="view">Top view</button> Drag to orbit
+          <button id="export">STL ↓</button>
+        </footer>
+      </article>
+      <div id="stats"></div>
+      <article>
+        <small>TRADE STUDY</small>
+        <h2>Compare wings</h2>
+        <button id="pin">Pin current wing</button>
+        <button id="compact">Shortest span</button>
+        <button id="long">Longest endurance</button>
+        <div id="compare" aria-live="polite"></div>
+      </article>
+      <article>
+        <small>03 / DESIGN SPACE</small>
+        <h2>Span vs endurance</h2>
+        <select aria-label="Objective" id="mode">
+          <option>Nominal · minutes</option>
+          <option>Robust · 5th percentile minutes</option>
+        </select>
+        <div id="plot"></div>
+        <input type="range" id="pick" min="0" aria-label="Frontier design" />
+        <p id="explain"></p>
+        <button id="csv">Feasible designs ↓</button>
+        <button id="json">Run JSON ↓</button>
+      </article>
+    </section>
+    <div id="details" hidden></div>
+    <article class="wide">
+      <small>04 / SECTION DESIGN</small>
+      <h2>Inverse camber design</h2>
+      <form id="section">
+        <label
+          >Target lift coefficient<input
+            id="target"
+            type="number"
+            step=".01"
+            min="0"
+            max="1.4"
+            value=".6"
+            required
+        /></label>
+        <label
+          >Peak camber location (% chord)<input
+            id="location"
+            type="number"
+            min="10"
+            max="90"
+            value="40"
+            required
+        /></label>
+        <label
+          >Incidence (degrees)<input
+            id="angle"
+            type="number"
+            step=".1"
+            min="-5"
+            max="8"
+            value="2"
+            required /></label
+        ><button>Fit camber</button>
+      </form>
+      <p id="fit"></p>
+      <div id="curves"></div>
+      <p>
+        Thin airfoil theory with a two-term pressure approximation. Leading edge
+        omitted from pressure plot. This isolated experiment does not change the
+        wing search.
+      </p>
+    </article>
+    <article class="wide">
+      <small>05 / WIND TUNNEL</small>
+      <h2>NACA 0012 · measured vs predicted</h2>
+      <div id="validation"></div>
+      <p>
+        <a
+          href="https://tmbwg.github.io/turbmodels/NACA0012_validation/CLCD_Ladson_expdata.dat"
+          >Ladson, NASA TM 4074</a
+        >
+        · 80 grit, Re 6 million, Mach 0.15. NeuralFoil assumes transition at 5%
+        chord. This section benchmark does not validate the aircraft model.
+      </p>
+    </article>
+  </main>
+  <script type="module" src="lab.mjs"></script>
+</html>
