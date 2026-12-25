@@ -3,6 +3,21 @@ on: [push, pull_request]
 jobs:
   checks:
     runs-on: ubuntu-latest
+    env:
+      PGUSER: postgres
+      PGPASSWORD: ci-only
+      PGDATABASE: aerocopilot
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: aerocopilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aerocopilot"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -11,6 +26,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Restore airfoil catalogue for solver tests
+        run: |
+          set -o pipefail
+          gzip -dc backend/aerocopilot_seed.sql.gz |
+            docker exec -i ${{ job.services.postgres.id }} psql -q -v ON_ERROR_STOP=1 -U postgres -d aerocopilot
       - run: pip install -r backend/requirements.txt
       - run: cd backend && python -m pytest -q
       - run: cd frontend && npm ci && npm run typecheck && npm run build
