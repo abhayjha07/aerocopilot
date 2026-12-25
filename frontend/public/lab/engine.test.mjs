@@ -8,3 +8,14 @@ test('rectangular wing converges and unloads at the tip',()=>{
  assert.ok(Math.abs(w.slope-wing(8,1,20).slope)<.001)
  assert.ok(wing(12,1).slope>w.slope)
 })
+import {defaults,search} from './engine.mjs'
+test('Pareto designs are feasible and undominated',()=>{
+ const {front,feasible,rejected}=search(defaults)
+ assert.ok(front.length>1)
+ assert.equal(feasible.length+rejected.stall+rejected.cruise,4896)
+ for(const g of front){
+  assert.ok(g.margin>=0 && g.span<=defaults.span)
+  assert.ok(!feasible.some(h=>h.span<=g.span && h.minutes>g.minutes))
+ }
+ assert.equal(search({...defaults,mass:20}).front.length,0)
+})
