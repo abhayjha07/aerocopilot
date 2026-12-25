@@ -5,7 +5,7 @@
     content="width=device-width,initial-scale=1"
   />
   <title>Flight Lab · AeroCopilot</title
-  ><link rel="stylesheet" href="lab.css" />
+  ><link rel="stylesheet" href="lab.css" /><link rel="stylesheet" href="studio.css"/>
   <header>
     <strong
       ><svg width="33" height="33" viewBox="0 0 40 40" aria-hidden="true">
@@ -13,13 +13,15 @@
         <path fill="#ffca74" d="m13 35 6-9 3 5Z" /></svg
       >AeroCopilot</strong
     ><span class="lab-name">Flight Lab</span>
-    <button id="save">Save revision</button
+    <a id="back" href="/">← Workbench</a><button id="save">Save revision</button
     ><select aria-label="Revisions" id="history">
       <option>Revisions</option>
     </select>
   </header>
+  <nav aria-label="Flight Lab sections">
+<a href="#briefing">Mission</a><a href="#results">Aircraft</a><a href="#space">Optimize</a><a href="#details">Stress test</a><a href="#camber">Section</a><a href="#tunnel">Validation</a></nav>
   <main>
-    <aside>
+    <aside id="briefing">
       <small>01 / REQUIREMENTS</small>
       <h1>Mission brief</h1>
       <form id="brief"></form>
@@ -55,7 +57,8 @@
           <button id="export">STL ↓</button>
         </footer>
       </article>
-      <div id="verdict" role="status"></div><div id="stats"></div>
+      <button hidden id="ask">Review with Copilot ↗</button>
+<div id="verdict" role="status"></div><div id="stats"></div>
 <details class="basis"><summary>Calculation & assumptions</summary><p id="basis"></p></details>
       <article>
         <small>TRADE STUDY</small>
@@ -65,7 +68,7 @@
         <button id="long">Longest endurance</button>
         <div id="compare" aria-live="polite"></div>
       </article>
-      <article>
+      <article id="space">
         <small>03 / DESIGN SPACE</small>
         <h2>Span vs endurance</h2>
         <select aria-label="Objective" id="mode">
@@ -80,7 +83,7 @@
       </article>
     </section>
     <div id="details" hidden></div>
-    <article class="wide">
+    <article class="wide" id="camber">
       <small>04 / SECTION DESIGN</small>
       <h2>Inverse camber design</h2>
       <form id="section">
@@ -122,7 +125,7 @@
         wing search.
       </p>
     </article>
-    <article class="wide">
+    <article class="wide" id="tunnel">
       <small>05 / WIND TUNNEL</small>
       <h2>NACA 0012 · measured vs predicted</h2>
       <div id="validation"></div>

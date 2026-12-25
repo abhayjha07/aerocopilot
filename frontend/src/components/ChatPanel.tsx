@@ -116,6 +116,7 @@ function CopyAnswer({ text }: { text: string }) {
   );
 }
 interface ChatPanelProps {
+ labDraft?:{text:string};
   context: string;
   profile?: AirfoilDetail;
   messages: ChatMessage[];
@@ -126,6 +127,7 @@ interface ChatPanelProps {
 }
 
 export function ChatPanel({
+ labDraft,
   context,
   profile,
   messages,
@@ -135,6 +137,13 @@ export function ChatPanel({
   onSendMessage,
 }: ChatPanelProps) {
   const [input, setInput] = useState("");
+  const composer=useRef<HTMLTextAreaElement>(null);
+  useEffect(()=>{
+   if(labDraft){
+    setInput(old=>old?old+"\n"+labDraft.text:labDraft.text);
+    composer.current?.focus();
+   }
+  },[labDraft]);
   const [showPresets, setShowPresets] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -379,7 +388,7 @@ export function ChatPanel({
 
       <form className="composer" onSubmit={handleSubmit}>
         <div>
-          <textarea
+          <textarea ref={composer}
             aria-label="Ask AeroCopilot"
             rows={2}
             value={input}

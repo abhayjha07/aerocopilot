@@ -41,7 +41,7 @@ form.insertAdjacentHTML(
 let previous;
 function markStale(){
  $("stale").hidden=!g;
- for(const id of ["save","export","csv","json","pin"])$(id).disabled=true;
+ for(const id of ["save","export","csv","json","pin","ask"])$(id).disabled=true;
 }
 function solve(revision) {
   worker?.terminate();
@@ -78,7 +78,7 @@ function solve(revision) {
     m=draft;
     run=data;
     $("stale").hidden=true;
-    for(const id of ["export","csv","json","pin"])$(id).disabled=false;
+    for(const id of ["export","csv","json","pin","ask"])$(id).disabled=false;
     $("results").hidden = $("details").hidden = $("save").disabled = false;
     $("mode").options[1].disabled = !run.robust.length;
     $("mode").selectedIndex = run.robust.length ? revision?.mode ?? mode() : 0;
@@ -478,3 +478,19 @@ function compare() {
       : "") +
     "</p>";
 }
+
+if (window.parent !== window && new URLSearchParams(location.search).has("embedded")) {
+ const send = (type,text)=>parent.postMessage({type,text},location.origin);
+ $("back").onclick=e=>{e.preventDefault();send("lab-close")};
+ $("ask").hidden=false;
+ $("ask").onclick=()=>{
+  const r=risk(m,g)
+  send("lab-draft", "Review this Flight Lab concept. Explain the speed constraint risk and suggest one change to test. Mission: "+m.mass+" kg, "+m.energy+" Wh, altitude "+m.altitude+" m, span cap "+m.span+" m, stall cap "+m.stall+" m/s. Selected wing: "+fmt(g.span,3)+" m, AR "+g.ar+", taper "+g.taper+", cruise "+g.speed+" m/s, stall "+fmt(g.stall)+" m/s. Nominal "+fmt(g.minutes)+" min, P05 "+fmt(r.low)+" min. "+Math.round(r.fail*512)+" of 512 trials missed the stall cap or 1.3× cruise margin. Conceptual estimates only.")
+ }
+}
+const links=[...document.querySelectorAll("nav a")];
+function highlight(){
+ const current=links.filter(a=>{const el=document.querySelector(a.hash);return el.getClientRects().length&&el.getBoundingClientRect().top<90}).at(-1)||links[0]
+ for(const a of links)a.classList.toggle("active",a===current)
+}
+addEventListener("scroll",highlight,{passive:true});highlight()

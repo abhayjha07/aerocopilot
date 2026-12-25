@@ -83,6 +83,27 @@ export default function AeroCopilotWorkbench() {
   const [solverError, setSolverError] = useState<string | null>(null);
 
   const [collapsed, setCollapsed] = useState(false);
+  const lab=useRef<HTMLDialogElement>(null);
+  const labFrame=useRef<HTMLIFrameElement>(null);
+  const [labLoaded,setLabLoaded]=useState(false);
+  const [labDraft,setLabDraft]=useState<{text:string}>();
+  function openLab(){
+   palette.current?.close();
+   setLabLoaded(true);
+   lab.current?.showModal();
+  }
+  useEffect(()=>{
+   function receive(e:MessageEvent){
+    if(!lab.current?.open||e.origin!==location.origin||e.source!==labFrame.current?.contentWindow)return;
+    if(e.data?.type==="lab-close")lab.current.close();
+    if(e.data?.type==="lab-draft"&&typeof e.data.text==="string"){
+      lab.current.close();
+      setCollapsed(false);setChatOpen(true);setLabDraft({text:e.data.text});
+    }
+   }
+   window.addEventListener("message",receive);
+   return ()=>window.removeEventListener("message",receive);
+  },[]);
   const palette = useRef<HTMLDialogElement>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -453,8 +474,11 @@ export default function AeroCopilotWorkbench() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-primary">
+      <dialog ref={lab} className="lab-window" aria-label="Flight Lab">
+        {labLoaded&&<iframe title="Flight Lab" ref={labFrame} src="/lab/index.html?embedded" />}
+      </dialog>
       <dialog ref={palette} className="commands">
-        <h2>Workspace commands</h2>
+        <h2>Workspace commands</h2><button onClick={openLab}>Flight Lab · Optimize a wing</button>
         {(["geometry", "polars", "sizing", "studio3d"] as const).map((t, i) => (
           <button
             key={t}
@@ -490,7 +514,7 @@ export default function AeroCopilotWorkbench() {
         </button>
         <button onClick={() => palette.current?.close()}>Close</button>
       </dialog>
-      <TopNav
+      <TopNav openLab={openLab}
         onCommands={() => palette.current?.showModal()}
         collapsed={collapsed}
         onToggle={togglePanel}
@@ -528,7 +552,7 @@ export default function AeroCopilotWorkbench() {
         }`}
       >
         <div className="assistant-pane order-2 h-full min-h-[200px] w-full min-w-0 shrink-0 lg:order-none lg:h-full lg:w-[var(--chat-pane-width)] lg:min-w-[320px] lg:max-w-[48%]">
-          <ChatPanel
+          <ChatPanel labDraft={labDraft}
             context={
               activeTab === "studio3d" && tradeStudyData
                 ? "Explain the trade-offs in this study: " +
