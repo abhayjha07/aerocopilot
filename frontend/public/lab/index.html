@@ -5,7 +5,10 @@
     content="width=device-width,initial-scale=1"
   />
   <title>Flight Lab · AeroCopilot</title
-  ><link rel="stylesheet" href="lab.css" /><link rel="stylesheet" href="studio.css"/>
+  ><link rel="stylesheet" href="lab.css" /><link
+    rel="stylesheet"
+    href="studio.css"
+  />
   <header>
     <strong
       ><svg width="33" height="33" viewBox="0 0 40 40" aria-hidden="true">
@@ -13,18 +16,43 @@
         <path fill="#ffca74" d="m13 35 6-9 3 5Z" /></svg
       >AeroCopilot</strong
     ><span class="lab-name">Flight Lab</span>
-    <a id="back" href="/">← Workbench</a><button id="save">Save revision</button
+    <a id="back" href="/">← Workbench</a
+    ><button disabled id="save">Save revision</button
     ><select aria-label="Revisions" id="history">
       <option>Revisions</option>
     </select>
+    <button id="manage">Library</button>
   </header>
+  <dialog id="library" aria-labelledby="libraryTitle">
+    <button id="closeLibrary">Close</button>
+    <h2 id="libraryTitle">Flight library</h2>
+    <p>
+      Saved in this browser. Pin a wing before loading another revision to
+      compare them.
+    </p>
+    <form id="naming">
+      <label
+        >Revision name<input id="revisionName" required maxlength="60" /></label
+      ><button id="store">Save to library</button>
+    </form>
+    <label>Restore a run<input type="file" id="import" accept=".json" /></label>
+    <p role="alert" id="libraryError"></p>
+    <div id="saved"></div>
+  </dialog>
   <nav aria-label="Flight Lab sections">
-<a href="#briefing">Mission</a><a href="#results">Aircraft</a><a href="#space">Optimize</a><a href="#details">Stress test</a><a href="#camber">Section</a><a href="#tunnel">Validation</a></nav>
+    <a href="#briefing">Mission</a><a href="#results">Aircraft</a
+    ><a href="#space">Optimize</a><a href="#details">Stress test</a
+    ><a href="#camber">Section</a><a href="#tunnel">Validation</a>
+  </nav>
+  <a href="#results" id="summary" hidden></a>
   <main>
     <aside id="briefing">
       <small>01 / REQUIREMENTS</small>
       <h1>Mission brief</h1>
-      <form id="brief"></form>
+      <details open id="requirements">
+        <summary>Edit inputs</summary>
+        <form id="brief"></form>
+      </details>
       <progress max="1" value="0"></progress>
       <p id="status" role="status"></p>
       <p>
@@ -40,26 +68,39 @@
       Exploring wing designs…
     </article>
     <section id="results" hidden>
-      <div id="stale" role="status" hidden>Previous run · Recalculate to apply edits</div>
-<article class="stage">
+      <div id="stale" role="status" hidden>
+        Previous run · Recalculate to apply edits
+      </div>
+      <article class="stage">
         <div class="sky" aria-hidden="true"></div>
         <small>02 / CONCEPT MODEL</small>
         <h2 id="title"></h2>
-        <svg
+        <canvas
+          width="1280"
+          height="840"
           id="plane"
           tabindex="0"
           role="img"
           aria-label="Concept aircraft. Drag or use arrow keys to orbit"
-          viewBox="0 0 640 420"
-        ></svg>
+        ></canvas>
+        <div class="camera">
+          <button id="home" aria-label="Reset camera">Orbit</button
+          ><button id="side">Side</button
+          ><button id="dimension" aria-pressed="false">Span</button
+          ><button id="wire" aria-pressed="false">Mesh</button>
+        </div>
         <footer>
           <button id="view">Top view</button> <span>Drag to orbit</span>
           <button id="export">STL ↓</button>
         </footer>
       </article>
       <button hidden id="ask">Review with Copilot ↗</button>
-<div id="verdict" role="status"></div><div id="stats"></div>
-<details class="basis"><summary>Calculation & assumptions</summary><p id="basis"></p></details>
+      <div id="verdict" role="status"></div>
+      <div id="stats"></div>
+      <details class="basis">
+        <summary>Calculation & assumptions</summary>
+        <p id="basis"></p>
+      </details>
       <article>
         <small>TRADE STUDY</small>
         <h2>Compare wings</h2>

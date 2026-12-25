@@ -5,7 +5,7 @@ import { BookPlus, FileUp, RefreshCw } from "lucide-react";
 import type { HealthResponse } from "@/lib/types";
 
 interface TopNavProps {
-  openLab:()=>void;
+  openLab: () => void;
   onCommands: () => void;
   collapsed: boolean;
   onToggle: () => void;
@@ -36,7 +36,17 @@ export function TopNav({
         </svg>
         AeroCopilot
       </h1>
-      <a onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();openLab()}}} href="/lab/index.html" className="flight-link" aria-label="Flight Lab">
+      <a
+        onClick={(e) => {
+          if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+            e.preventDefault();
+            openLab();
+          }
+        }}
+        href="/lab/index.html"
+        className="flight-link"
+        aria-label="Flight Lab"
+      >
         <span>Flight </span>Lab <span>· Optimize</span> ↗
       </a>
       <button

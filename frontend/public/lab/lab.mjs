@@ -1,5 +1,6 @@
 import { defaults, risk, beam } from "./engine.mjs";
-import { render, stl } from "./mesh.mjs";
+import { stl } from "./mesh.mjs";
+import { render } from "./viewer.mjs";
 const $ = (id) => document.getElementById(id);
 const fmt = (x, n = 1) => x.toFixed(n);
 const fields = {
@@ -39,17 +40,21 @@ form.insertAdjacentHTML(
   "<button>Explore 4,896 designs →</button>",
 );
 let previous;
-function markStale(){
- $("stale").hidden=!g;
- for(const id of ["save","export","csv","json","pin","ask"])$(id).disabled=true;
+function markStale() {
+  $("stale").hidden = !g;
+  $("summary").hidden = true;
+  for (const id of ["save", "export", "csv", "json", "pin", "ask"])
+    $(id).disabled = true;
 }
 function solve(revision) {
   worker?.terminate();
-  const draft = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, +v]));
+  const draft = Object.fromEntries(
+    [...new FormData(form)].map(([k, v]) => [k, +v]),
+  );
   markStale();
   $("status").textContent = "Running seeded simulations…";
   $("pending").hidden = !!g;
- document.querySelector("progress").value=0;
+  document.querySelector("progress").value = 0;
   worker = new Worker("./worker.mjs", { type: "module" });
   worker.onerror = () => {
     $("pending").hidden = true;
@@ -74,15 +79,29 @@ function solve(revision) {
       $("status").textContent += " Increase span or reduce gross mass.";
       return;
     }
-    previous=g;
-    m=draft;
-    run=data;
-    $("stale").hidden=true;
-    for(const id of ["export","csv","json","pin","ask"])$(id).disabled=false;
+    previous = g;
+    m = draft;
+    run = data;
+    $("stale").hidden = true;
+    for (const id of ["export", "csv", "json", "pin", "ask"])
+      $(id).disabled = false;
     $("results").hidden = $("details").hidden = $("save").disabled = false;
     $("mode").options[1].disabled = !run.robust.length;
-    $("mode").selectedIndex = run.robust.length ? revision?.mode ?? mode() : 0;
-    choose(revision?.index);
+    $("mode").selectedIndex = run.robust.length
+      ? (revision?.mode ?? mode())
+      : 0;
+    const options = mode() ? run.robust : run.front;
+    const matched = revision?.wing
+      ? options.findIndex((h) =>
+          ["span", "ar", "speed", "taper"].every(
+            (k) => h[k] === revision.wing[k],
+          ),
+        )
+      : revision?.index;
+    choose(matched >= 0 ? matched : undefined);
+    if (matched === -1)
+      $("status").textContent +=
+        " Selected wing unavailable. Showing best endurance.";
   };
   worker.postMessage(draft);
 }
@@ -91,6 +110,7 @@ form.onsubmit = (e) => {
   solve();
 };
 form.oninput = () => {
+  $("history").selectedIndex = 0;
   $("pending").hidden = true;
   $("status").textContent = "Inputs changed. Run again to update results.";
   worker?.terminate();
@@ -104,80 +124,29 @@ function choose(index) {
 }
 $("mode").onchange = () => choose();
 $("pick").oninput = update;
-function graph(series, xlabel, ylabel, click = false) {
-  const pts = series.flatMap((s) => s[1]);
-  const xs = pts.map((p) => p[0]),
-    ys = pts.map((p) => p[1]);
-  const xmin = Math.min(...xs),
-    xmax = Math.max(...xs),
-    ymin = Math.min(...ys),
-    ymax = Math.max(...ys);
-  const X = (x) => 60 + (450 * (x - xmin)) / (xmax - xmin || 1);
-  const Y = (y) => 195 - (150 * (y - ymin)) / (ymax - ymin || 1);
-  const num = (x) => +x.toPrecision(3);
-  let html =
-    '<svg viewBox="0 0 550 244" role="img" aria-label="' +
-    ylabel +
-    " by " +
-    xlabel +
-    '"><g fill="#36546b" font-size="16"><text x="60" y="21">' +
-    ylabel +
-    '</text><text x="60" y="225">' +
-    num(xmin) +
-    '</text><text x="260" y="225">' +
-    xlabel +
-    '</text><text x="480" y="225">' +
-    num(xmax) +
-    "</text>";
-  for (let i = 0; i <= 3; i++) {
-    const y = ymin + ((ymax - ymin) * i) / 3;
-    html +=
-      '<text x="2" y="' +
-      Y(y) +
-      '">' +
-      num(y) +
-      '</text><path stroke="#dae6ec" d="M60 ' +
-      Y(y) +
-      'h450"/>';
-  }
-  for (const [color, points, r, line] of series) {
-    if (line)
-      html +=
-        '<polyline fill="none" stroke="' +
-        color +
-        '" stroke-width="3" points="' +
-        points.map(([x, y]) => X(x) + "," + Y(y)).join(" ") +
-        '"/>';
-    html += points
-      .map(
-        ([x, y]) =>
-          '<circle fill="' +
-          color +
-          '" cx="' +
-          X(x) +
-          '" cy="' +
-          Y(y) +
-          '" r="' +
-          r +
-          '"/>',
-      )
-      .join("");
-  }
-  if (click)
-    $("plot").onclick = (e) => {
-      const box = $("plot").querySelector("svg").getBoundingClientRect();
-      const target = ((e.clientX - box.left) * 550) / box.width;
-      $("pick").value = front
-        .map((h) => Math.abs(X(h.span) - target))
-        .reduce((j, d, i, a) => (d < a[j] ? i : j), 0);
-      update();
-    };
-  return html + "</g></svg>";
+import { graph } from "./charts.mjs";
+function bindFrontier({ X }) {
+  $("plot").onclick = (e) => {
+    if (!e.target.closest("svg")) return;
+    const svg = $("plot").querySelector("svg");
+    const target = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      svg.getScreenCTM().inverse(),
+    ).x;
+    const dist = front.map((h) => Math.abs(X(h.span) - target));
+    $("pick").value = dist.indexOf(Math.min(...dist));
+    update();
+  };
 }
+let animation,
+  wire = false,
+  dimension = false;
 function draw() {
-  if (g) render($("plane"), g, yaw, pitch);
+  if (g) render($("plane"), g, yaw, pitch, wire, dimension);
 }
-$("plane").onpointerdown = (e) => $("plane").setPointerCapture(e.pointerId);
+$("plane").onpointerdown = (e) => {
+  cancelAnimationFrame(animation);
+  $("plane").setPointerCapture(e.pointerId);
+};
 $("plane").onpointermove = (e) => {
   if ($("plane").hasPointerCapture(e.pointerId)) {
     yaw += e.movementX * 0.01;
@@ -187,6 +156,7 @@ $("plane").onpointermove = (e) => {
 };
 $("plane").onkeydown = (e) => {
   if (e.key.startsWith("Arrow")) {
+    cancelAnimationFrame(animation);
     e.preventDefault();
     yaw += e.key === "ArrowLeft" ? -0.15 : e.key === "ArrowRight" ? 0.15 : 0;
     pitch = Math.min(
@@ -200,12 +170,40 @@ $("plane").onkeydown = (e) => {
     draw();
   }
 };
-$("view").onclick = () => {
-  yaw = 0;
-  pitch = Math.PI / 2;
+function camera(target, tilt) {
+  cancelAnimationFrame(animation);
+  const start = performance.now(),
+    from = yaw,
+    angle = pitch;
+  const delta = Math.atan2(Math.sin(target - from), Math.cos(target - from));
+  const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? 0
+    : 380;
+  function step(now) {
+    const t = duration ? Math.min(1, (now - start) / duration) : 1;
+    const blend = t * t * (3 - 2 * t);
+    yaw = from + delta * blend;
+    pitch = angle + (tilt - angle) * blend;
+    draw();
+    if (t < 1) animation = requestAnimationFrame(step);
+  }
+  step(start);
+}
+$("home").onclick = () => camera(0.58, 0.62);
+$("side").onclick = () => camera(Math.PI / 2, 0);
+$("view").onclick = () => camera(0, Math.PI / 2);
+$("dimension").onclick = () => {
+  dimension = !dimension;
+  $("dimension").setAttribute("aria-pressed", String(dimension));
+  if (dimension) camera(0, Math.PI / 2);
+  else draw();
+};
+$("wire").onclick = () => {
+  wire = !wire;
+  $("wire").setAttribute("aria-pressed", String(wire));
   draw();
 };
-const signed=x=>(x>0?"+":"")+fmt(x,2);
+const signed = (x) => (x > 0 ? "+" : "") + fmt(x, 2);
 let pinned;
 function update() {
   g = front[+$("pick").value];
@@ -215,19 +213,56 @@ function update() {
   $("title").textContent =
     fmt(g.span, 2) + " m wing · AR " + g.ar + " · taper " + g.taper;
   draw();
-  $("verdict").className=r.fail>.05?"warn":"pass";
-  $("verdict").textContent=(r.fail>.05?"Above 5% limit":"Within 5% limit")+" · "+fmt(r.fail*100)+"% missed a speed constraint ("+Math.round(r.fail*512)+"/512)";
-  $("basis").textContent="Nominal cruise: "+fmt(m.energy*.8,2)+" usable Wh ÷ "+fmt(g.power,2)+" W × 60 = "+fmt(g.minutes)+" min. P05 endurance: "+fmt(r.low)+" min across 512 trials, including failed trials. Cruise must reach 1.3 × stall speed. Assumed maximum lift coefficient 1.35. Estimates only.";
+  $("summary").hidden = !$("stale").hidden;
+  $("summary").textContent =
+    fmt(g.span, 2) +
+    " m  ·  " +
+    (mode() ? "P05 " : "Nominal ") +
+    fmt(mode() ? r.low : g.minutes) +
+    " min  ·  " +
+    fmt(r.fail * 100) +
+    "% missed";
+  $("verdict").className = r.fail > 0.05 ? "warn" : "pass";
+  $("verdict").textContent =
+    (r.fail > 0.05 ? "Above 5% limit" : "Within 5% limit") +
+    " · " +
+    fmt(r.fail * 100) +
+    "% missed a speed constraint (" +
+    Math.round(r.fail * 512) +
+    "/512)";
+  $("basis").textContent =
+    "Nominal cruise: " +
+    fmt(m.energy * 0.8, 2) +
+    " usable Wh ÷ " +
+    fmt(g.power, 2) +
+    " W × 60 = " +
+    fmt(g.minutes) +
+    " min. P05 endurance: " +
+    fmt(r.low) +
+    " min across 512 trials, including failed trials. Cruise must reach 1.3 × stall speed. Assumed maximum lift coefficient 1.35. Estimates only.";
   $("stats").innerHTML = [
-    [fmt(mode()?r.low:g.minutes)+" min",mode()?"P05 endurance":"Nominal endurance"],
- [fmt(mode()?g.minutes:r.low)+" min",mode()?"Nominal endurance":"P05 endurance"],
+    [
+      fmt(mode() ? r.low : g.minutes) + " min",
+      mode() ? "P05 endurance" : "Nominal endurance",
+    ],
+    [
+      fmt(mode() ? g.minutes : r.low) + " min",
+      mode() ? "Nominal endurance" : "P05 endurance",
+    ],
     [fmt(g.range) + " km", "Still air"],
     [fmt(g.stall) + " m/s", "Stall estimate"],
-
   ]
     .map(([v, k]) => "<div><b>" + v + "</b>" + k + "</div>")
     .join("");
-  if(previous)$("stats").insertAdjacentHTML("beforeend",'<span class="change">Since last run · nominal '+signed(g.minutes-previous.minutes)+' min · stall '+signed(g.stall-previous.stall)+' m/s</span>');
+  if (previous)
+    $("stats").insertAdjacentHTML(
+      "beforeend",
+      '<span class="change">Since last run · nominal ' +
+        signed(g.minutes - previous.minutes) +
+        " min · stall " +
+        signed(g.stall - previous.stall) +
+        " m/s</span>",
+    );
   $("pick").setAttribute("aria-valuetext", $("title").textContent);
   const point = (h) => [h.span, mode() ? h.low : h.minutes];
   $("plot").innerHTML = graph(
@@ -237,8 +272,8 @@ function update() {
       ["#ed5b29", [point(g)], 8],
     ],
     "Span (m)",
-    mode()?"P05 minutes":"Nominal minutes",
-    true,
+    mode() ? "P05 minutes" : "Nominal minutes",
+    bindFrontier,
   );
   $("explain").textContent =
     "Select a point on the teal frontier. " +
@@ -315,7 +350,9 @@ function update() {
       "Minutes",
       "Charge %",
     ) +
-    "Cruise power · "+fmt(g.power)+" W<br>L/D · " +
+    "Cruise power · " +
+    fmt(g.power) +
+    " W<br>L/D · " +
     fmt(g.ld) +
     "<br>Wing incidence to flow · " +
     fmt(g.alpha) +
@@ -335,6 +372,8 @@ $("json").onclick = () =>
     JSON.stringify(
       {
         version: 1,
+        index: +$("pick").value,
+        mode: mode(),
         seed: 711,
         m,
         g,
@@ -353,29 +392,15 @@ $("csv").onclick = () => {
     [keys, ...run.feasible.map((h) => keys.map((k) => h[k]))].join("\n"),
   );
 };
-const revisions = JSON.parse(localStorage.getItem("flight.v1") || "[]");
-function list() {
-  $("history").length = 1;
-  revisions.forEach((v, i) =>
-    $("history").add(new Option(v.name + " · " + (i + 1), i)),
-  );
-}
-list();
-$("save").onclick = () => {
-  const name = prompt("Revision name", "Mission");
-  if (!name) return;
-  revisions.push({ m, name, index: +$("pick").value, mode: mode() });
-  localStorage.setItem("flight.v1", JSON.stringify(revisions));
-  list();
-  $("history").selectedIndex = revisions.length;
-};
-$("history").onchange = () => {
-  const v = revisions[$("history").selectedIndex - 1];
-  if (v) {
+import { revisions } from "./revisions.mjs";
+revisions(
+  fields,
+  () => ({ m, index: +$("pick").value, mode: mode() }),
+  (v) => {
     for (const [k, x] of Object.entries(v.m)) form.elements[k].value = x;
     solve(v);
-  }
-};
+  },
+);
 solve();
 fetch("./validation.json")
   .then((res) => res.json())
@@ -479,18 +504,63 @@ function compare() {
     "</p>";
 }
 
-if (window.parent !== window && new URLSearchParams(location.search).has("embedded")) {
- const send = (type,text)=>parent.postMessage({type,text},location.origin);
- $("back").onclick=e=>{e.preventDefault();send("lab-close")};
- $("ask").hidden=false;
- $("ask").onclick=()=>{
-  const r=risk(m,g)
-  send("lab-draft", "Review this Flight Lab concept. Explain the speed constraint risk and suggest one change to test. Mission: "+m.mass+" kg, "+m.energy+" Wh, altitude "+m.altitude+" m, span cap "+m.span+" m, stall cap "+m.stall+" m/s. Selected wing: "+fmt(g.span,3)+" m, AR "+g.ar+", taper "+g.taper+", cruise "+g.speed+" m/s, stall "+fmt(g.stall)+" m/s. Nominal "+fmt(g.minutes)+" min, P05 "+fmt(r.low)+" min. "+Math.round(r.fail*512)+" of 512 trials missed the stall cap or 1.3× cruise margin. Conceptual estimates only.")
- }
+if (
+  window.parent !== window &&
+  new URLSearchParams(location.search).has("embedded")
+) {
+  const send = (type, text) =>
+    parent.postMessage({ type, text }, location.origin);
+  $("back").onclick = (e) => {
+    e.preventDefault();
+    send("lab-close");
+  };
+  $("ask").hidden = false;
+  $("ask").onclick = () => {
+    const r = risk(m, g);
+    send(
+      "lab-draft",
+      "Review this Flight Lab concept. Explain the speed constraint risk and suggest one change to test. Mission: " +
+        m.mass +
+        " kg, " +
+        m.energy +
+        " Wh, altitude " +
+        m.altitude +
+        " m, span cap " +
+        m.span +
+        " m, stall cap " +
+        m.stall +
+        " m/s. Selected wing: " +
+        fmt(g.span, 3) +
+        " m, AR " +
+        g.ar +
+        ", taper " +
+        g.taper +
+        ", cruise " +
+        g.speed +
+        " m/s, stall " +
+        fmt(g.stall) +
+        " m/s. Nominal " +
+        fmt(g.minutes) +
+        " min, P05 " +
+        fmt(r.low) +
+        " min. " +
+        Math.round(r.fail * 512) +
+        " of 512 trials missed the stall cap or 1.3× cruise margin. Conceptual estimates only.",
+    );
+  };
 }
-const links=[...document.querySelectorAll("nav a")];
-function highlight(){
- const current=links.filter(a=>{const el=document.querySelector(a.hash);return el.getClientRects().length&&el.getBoundingClientRect().top<90}).at(-1)||links[0]
- for(const a of links)a.classList.toggle("active",a===current)
+const links = [...document.querySelectorAll("nav a")];
+function highlight() {
+  const current =
+    links
+      .filter((a) => {
+        const el = document.querySelector(a.hash);
+        return (
+          el.getClientRects().length && el.getBoundingClientRect().top < 90
+        );
+      })
+      .at(-1) || links[0];
+  for (const a of links) a.classList.toggle("active", a === current);
 }
-addEventListener("scroll",highlight,{passive:true});highlight()
+addEventListener("scroll", highlight, { passive: true });
+highlight();

@@ -19,11 +19,36 @@ try {
       ),
     );
   }
+  await page.click("#wire");
+  assert.equal(await page.getAttribute("#wire", "aria-pressed"), "true");
+  await page.click("#side");
+  await page.click("#home");
+  await page.locator("#plot svg").press("ArrowRight");
+  assert.match(await page.innerText("#plot output"), /Span/);
+  await page.click("#plot .enlarge");
+  await page.locator("dialog.expanded").waitFor();
+  await page.getByText("Zoom 2×",{exact:true}).click()
+  await page.locator(".magnified").waitFor()
+  await page.getByText("Fit chart",{exact:true}).click()
+  await page.keyboard.press("Escape");
   await page.click("#pin");
   await page.click("#compact");
   await page.locator("#compare svg").waitFor();
-  page.once("dialog", (d) => d.accept("Test"));
   await page.click("#save");
+  await page.fill("#revisionName", "Test");
+  await page.click("#store");
+  await page.click("#manage");
+  await page.getByText("Duplicate", { exact: true }).click();
+  assert.equal(await page.locator("#saved section").count(), 2);
+  await page.locator("#saved input").first().fill("Second");
+  await page.getByText("Rename", { exact: true }).first().click();
+  assert.equal(
+    await page.locator("#saved input").first().inputValue(),
+    "Second",
+  );
+  await page.getByText("Delete", { exact: true }).first().click();
+  await page.getByText("Confirm delete", { exact: true }).click();
+  await page.click("#closeLibrary");
   await page.reload();
   await page.selectOption("#history", { index: 1 });
   await page.locator("#stats b").first().waitFor();
@@ -33,12 +58,21 @@ try {
       page.click("#" + id),
     ]);
     assert.equal(await download.failure(), null);
+    if (id === "json") {
+      await page.click("#manage");
+      await page.setInputFiles("#import", await download.path());
+      await page.locator("#library").waitFor({ state: "hidden" });
+      await page.locator("#save:enabled").waitFor();
+    }
   }
   await page.selectOption("#mode", { index: 1 });
   await page.locator("#pick").press("Home");
   await page.click("#view");
   await page.fill("[name=mass]", "20");
-  await page.click("form button");
+  assert.ok(await page.isVisible("#stale"));
+  assert.ok(await page.isVisible("#plane"));
+  assert.ok(await page.isDisabled("#json"));
+  await page.click("#brief button");
   await page.waitForFunction(() =>
     document.querySelector("#status").textContent.includes("Increase span"),
   );
