@@ -1,4 +1,5 @@
 "use client";
+import { demo } from "@/lib/demo";
 
 import { useEffect, useId, useMemo, useState } from "react";
 import type { Data } from "plotly.js";
@@ -1008,8 +1009,9 @@ export function Aircraft3DStudio({
     <div className="space-y-3.5">
       {!data && (
         <p className="text-sm leading-relaxed text-secondary">
-          Adjust the example mission or run it as shown to estimate stability,
-          lift and range.
+          {demo
+            ? "Choose a mission and load its saved AeroSandbox solution. Custom VLM, reports and trade studies require the local app."
+            : "Adjust the example mission or run it as shown to estimate stability, lift and range."}
         </p>
       )}
       {/* Collapsible Mission Brief Top Bar */}
@@ -1050,7 +1052,11 @@ export function Aircraft3DStudio({
             {isRunning && (
               <div role="status" aria-live="polite" className="text-xs">
                 <ShinyText
-                  text="Running AeroSandbox 3D VLM..."
+                  text={
+                    demo
+                      ? "Loading saved solution…"
+                      : "Running AeroSandbox 3D VLM..."
+                  }
                   className="text-[11px]"
                 />
               </div>
@@ -1127,7 +1133,13 @@ export function Aircraft3DStudio({
               className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:bg-cyan-200 disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isRunning ? "Solving VLM..." : "Run 3D VLM"}</span>
+              <span>
+                {demo
+                  ? "Load VLM result"
+                  : isRunning
+                    ? "Solving VLM..."
+                    : "Run 3D VLM"}
+              </span>
             </button>
           </div>
         </div>
@@ -2037,10 +2049,16 @@ export function Aircraft3DStudio({
         </>
       ) : (
         <div className="rounded-md border border-dashed border-line bg-panel p-10 text-center text-xs text-muted">
-          Configure the Mission Brief above and click{" "}
-          <strong className="font-mono text-primary">Run 3D VLM</strong> (or ask
-          the Co-pilot) to solve AeroSandbox 3D VLM polars, static margin, and
-          export XFLR5 XML bundles.
+          {demo ? (
+            "Select a mission and load the precomputed VLM result to inspect the model."
+          ) : (
+            <>
+              Configure the Mission Brief above and click{" "}
+              <strong className="font-mono text-primary">Run 3D VLM</strong> (or
+              ask the Co-pilot) to solve AeroSandbox 3D VLM polars, static
+              margin, and export XFLR5 XML bundles.
+            </>
+          )}
         </div>
       )}
 

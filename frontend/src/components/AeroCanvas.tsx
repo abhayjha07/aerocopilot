@@ -316,7 +316,16 @@ export function AeroCanvas({
       >
         {activeTab === "geometry" && intro ? (
           <div className="opening">
-            <div aria-hidden="true" className="sky-glow"><Aurora dpr={1} speed={0.55} colorStops={["#8263ee","#f674ac","#ffcb79"]} mouseInteraction /></div>
+            <div aria-hidden="true" className="sky-glow">
+              <Aurora
+                dpr={1}
+                speed={1.15}
+                height={0.78}
+                brightness={1.35}
+                colorStops={["#8263ee", "#f674ac", "#ffcb79"]}
+                mouseInteraction
+              />
+            </div>
             <svg
               aria-hidden="true"
               className="flyby"

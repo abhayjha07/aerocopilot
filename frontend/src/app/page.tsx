@@ -1,4 +1,5 @@
 "use client";
+import { demo, base } from "@/lib/demo";
 
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -480,13 +481,19 @@ export default function AeroCopilotWorkbench() {
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-primary">
+    <div
+      data-pages={demo}
+      style={
+        { "--horizon": "url(" + base + "/lab/horizon.svg)" } as CSSProperties
+      }
+      className="flex h-dvh flex-col overflow-hidden bg-canvas text-primary"
+    >
       <dialog ref={lab} className="lab-window" aria-label="Flight Lab">
         {labLoaded && (
           <iframe
             title="Flight Lab"
             ref={labFrame}
-            src="/lab/index.html?embedded"
+            src={base + "/lab/index.html?embedded" + (demo ? "&pages" : "")}
           />
         )}
       </dialog>
@@ -550,7 +557,7 @@ export default function AeroCopilotWorkbench() {
           Workbench
         </button>
         <button aria-pressed={chatOpen} onClick={() => setChatOpen(true)}>
-          Copilot {chatLoading && "…"}
+          {demo ? "Guide" : "Copilot"} {chatLoading && "…"}
         </button>
       </nav>
       <main

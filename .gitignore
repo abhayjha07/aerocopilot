@@ -35,3 +35,4 @@ diagnose_*.py
 
 # macOS
 .DS_Store
+/frontend/.demo-data/

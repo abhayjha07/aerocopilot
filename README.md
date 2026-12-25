@@ -45,7 +45,9 @@ AeroCopilot connects section data, finite-wing analysis and mission constraints 
 
 ## Flight Lab
 
-[Open Flight Lab in your browser](https://abhayjha07.github.io/aerocopilot/). Explore wing designs, compare endurance and export results without signing in. The full workbench with Copilot, the airfoil catalogue and the VLM solver runs locally.
+[Open the workbench](https://abhayjha07.github.io/aerocopilot/) or [jump to Flight Lab](https://abhayjha07.github.io/aerocopilot/lab/). The public demo includes eight airfoil sections, 96 saved NeuralFoil sweeps per section, browser-based wing sizing, seven 3D mission presets with saved VLM solutions and interactive Flight Lab optimization. Run locally for live AI, uploads, the full catalogue, custom VLM solves, trade studies and report generation.
+
+To reproduce the public build, start the seeded API on port 8000, install the frontend dependencies and run `python3 scripts/build_demo.py` followed by `sh scripts/pages.sh` from the repository root. Serve `frontend/out` at `/aerocopilot/`. Set `PAGES_URL` to the deployed workbench URL when running `node frontend/tests/pages.mjs`.
 
 ![Flight Lab showing the selected aircraft, constraints and span loading](docs/images/flight-lab.png)
 

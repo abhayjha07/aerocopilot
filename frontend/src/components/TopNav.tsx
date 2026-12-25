@@ -1,4 +1,5 @@
 "use client";
+import { demo, base } from "@/lib/demo";
 
 import { BookPlus, FileUp, RefreshCw } from "lucide-react";
 
@@ -43,51 +44,65 @@ export function TopNav({
             openLab();
           }
         }}
-        href="/lab/index.html"
+        href={base + "/lab/index.html"}
         className="flight-link"
         aria-label="Flight Lab"
       >
         <span>Flight </span>Lab <span>· Optimize</span> ↗
       </a>
-      <button
-        className="health"
-        onClick={onRefreshHealth}
-        aria-label="Refresh database status"
-        title={
-          health
-            ? health.aero_docs_count +
-              " knowledge chunks · Refresh database status"
-            : (healthError ?? "Connecting")
-        }
-      >
-        <i
-          data-state={health ? "online" : healthError ? "offline" : "loading"}
-        />
-        <span>
-          {health
-            ? health.airfoils_count.toLocaleString() + " airfoils"
-            : healthError
-              ? "API offline"
-              : "Connecting…"}
-        </span>
-        <RefreshCw size={13} />
-      </button>
-      <button
-        className="action"
-        onClick={onOpenUploadModal}
-        aria-label="Upload airfoil"
-      >
-        <FileUp size={16} />
-        <span>Upload .dat</span>
-      </button>
-      <button
-        className="action"
-        onClick={onOpenIngestModal}
-        aria-label="Add reference document"
-      >
-        <BookPlus size={16} />
-        <span>Add reference</span>
-      </button>
+      {demo ? (
+        <a
+          className="demo-source"
+          href="https://github.com/abhayjha07/aerocopilot#getting-started"
+        >
+          Demo · GitHub ↗
+        </a>
+      ) : (
+        <>
+          {" "}
+          <button
+            className="health"
+            onClick={onRefreshHealth}
+            aria-label="Refresh database status"
+            title={
+              health
+                ? health.aero_docs_count +
+                  " knowledge chunks · Refresh database status"
+                : (healthError ?? "Connecting")
+            }
+          >
+            <i
+              data-state={
+                health ? "online" : healthError ? "offline" : "loading"
+              }
+            />
+            <span>
+              {health
+                ? health.airfoils_count.toLocaleString() + " airfoils"
+                : healthError
+                  ? "API offline"
+                  : "Connecting…"}
+            </span>
+            <RefreshCw size={13} />
+          </button>
+          <button
+            className="action"
+            onClick={onOpenUploadModal}
+            aria-label="Upload airfoil"
+          >
+            <FileUp size={16} />
+            <span>Upload .dat</span>
+          </button>
+          <button
+            className="action"
+            onClick={onOpenIngestModal}
+            aria-label="Add reference document"
+          >
+            <BookPlus size={16} />
+            <span>Add reference</span>
+          </button>
+        </>
+      )}{" "}
       <button
         className="action"
         onClick={onCommands}
@@ -100,7 +115,7 @@ export function TopNav({
         aria-pressed={!collapsed}
         onClick={onToggle}
       >
-        {collapsed ? "Open" : "Hide"} Copilot
+        {collapsed ? "Open" : "Hide"} {demo ? "guide" : "Copilot"}
       </button>
     </header>
   );

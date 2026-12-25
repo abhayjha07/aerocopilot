@@ -1408,7 +1408,7 @@ main.select-none .assistant-pane {
       #36224b35 80%,
       #241936aa
     ),
-    url(/lab/horizon.svg) right center/70% 100% no-repeat,
+    var(--horizon) right center/70% 100% no-repeat,
     #33264c;
   border-radius: 19px;
   box-shadow:
@@ -1557,7 +1557,7 @@ main.select-none .assistant-pane {
   .opening {
     background:
       linear-gradient(90deg, #342748 4%, #342748df 45%, transparent),
-      url(/lab/horizon.svg) 74% center/auto 100%;
+      var(--horizon) 74% center/auto 100%;
     align-items: start;
     flex-direction: column;
   }
@@ -1657,7 +1657,7 @@ main.select-none .assistant-pane {
   .opening {
     background-image:
       linear-gradient(90deg, #342748 4%, #342748ee 46%, #34274833 89%),
-      url(/lab/horizon.svg);
+      var(--horizon);
   }
 }
 dialog.lab-window:modal{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#211c32}
@@ -1669,3 +1669,19 @@ dialog.lab-window:modal{width:100%;height:100dvh;max-width:none;max-height:none;
 .streamlines{opacity:.42}
 .welcome .mesh{position:relative}
 @media(prefers-reduced-motion:reduce){.sky-glow,.streamlines{display:none}}
+.demo-source{margin-left:auto;color:#ffcfab;font-weight:600}
+.demo-guide{font-size:14px;color:#e0d9ef;line-height:1.55}
+.demo-guide p{margin:14px 0}
+.demo-guide a{color:#ffcb9d;text-decoration:underline}
+[data-pages=true] :is(.composer,.chat-head select,.studio-actions button:not([type=submit])){display:none}
+.sky-glow{opacity:.9;mask-image:linear-gradient(90deg,transparent 7%,#000 53%,#0009)}
+@media(prefers-reduced-motion:no-preference){
+.sky-glow:after{content:"";position:absolute;inset:-50% -20%;background:radial-gradient(ellipse at 45% 41%,#52ffec80,transparent 30%),radial-gradient(ellipse at 70% 36%,#e667ff92,transparent 32%);animation:sky-wave 7s ease-in-out alternate infinite;mix-blend-mode:screen}
+@keyframes sky-wave{from{transform:translate(-15%,-8%) skewY(8deg)}to{transform:translate(15%,8%) skewY(-10deg)}}
+}
+@media(max-width:480px){.demo-source{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){
+.workspace{position:relative;isolation:isolate}
+.workspace:before{content:"";position:absolute;inset:0 0 auto;height:480px;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 24% 18%,#b35ec34f,transparent 51%),radial-gradient(ellipse at 80% 25%,#508fff44,transparent 46%);animation:polar-glow 9s ease-in-out alternate infinite}
+@keyframes polar-glow{from{opacity:.45;transform:scaleX(.92)}to{opacity:1;transform:scaleX(1)}}
+}

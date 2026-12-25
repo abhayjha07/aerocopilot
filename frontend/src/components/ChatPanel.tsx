@@ -1,4 +1,5 @@
 "use client";
+import { demo } from "@/lib/demo";
 
 import Threads from "./bits/Threads";
 import { memo, useEffect, useRef, useState } from "react";
@@ -179,7 +180,7 @@ export function ChatPanel({
     >
       <div className="chat-head">
         <Sparkles size={18} />
-        <h2>Copilot</h2>
+        <h2>{demo ? "Workbench guide" : "Copilot"}</h2>
         <select
           aria-label="AI provider"
           value={provider}
@@ -205,18 +206,45 @@ export function ChatPanel({
                     " · illustrative section extrusion"
                   }
                 >
-                  <div aria-hidden="true" className="streamlines"><Threads color="#b59afe" accentColor="#ffa773" enableMouseInteraction lineCount={18} speed={0.4} /></div>
+                  <div aria-hidden="true" className="streamlines">
+                    <Threads
+                      color="#b59afe"
+                      accentColor="#ffa773"
+                      enableMouseInteraction
+                      lineCount={18}
+                      speed={0.4}
+                    />
+                  </div>
                   <SectionMesh profile={profile} />
                 </figure>
               )}
-              <h3>What are you designing?</h3>
+              <h3>
+                {demo ? "From section to aircraft" : "What are you designing?"}
+              </h3>
               <p>
                 Compare airfoils, size a wing or turn a mission brief into a 3D
                 aircraft model.
               </p>
             </div>
           )}
-          {(messages.length === 0 || showPresets) && (
+          {demo && (
+            <div className="demo-guide">
+              <h4>Try the demo</h4>
+              <p>
+                Explore eight airfoils across 96 Reynolds numbers using saved
+                NeuralFoil results.
+              </p>
+              <p>
+                Wing sizing and Flight Lab run in your browser. The 3D Studio
+                includes seven solved mission presets.
+              </p>
+              {input && <p>{input}</p>}
+              <a href="https://github.com/abhayjha07/aerocopilot#getting-started">
+                Set up live AI chat, uploads and custom solves ↗
+              </a>
+            </div>
+          )}
+          {!demo && (messages.length === 0 || showPresets) && (
             <div className="examples">
               <h4>Suggested requests</h4>
               {[context, ...PRESET_PROMPTS].map((prompt, i) => {

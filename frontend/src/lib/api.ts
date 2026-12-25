@@ -1,3 +1,4 @@
+import { demo, sample, mission, sizeWing } from "./demo";
 import type {
   Aircraft3DData,
   AirfoilDetail,
@@ -41,6 +42,14 @@ async function handleResponse<T>(resp: Response): Promise<T> {
 }
 
 export async function fetchHealth(): Promise<HealthResponse> {
+  if (demo)
+    return {
+      status: "ok",
+      database: "demo",
+      pgvector_enabled: false,
+      airfoils_count: 8,
+      aero_docs_count: 0,
+    };
   const resp = await fetch(`${API_BASE}/health`, { cache: "no-store" });
   return handleResponse<HealthResponse>(resp);
 }
@@ -48,6 +57,7 @@ export async function fetchHealth(): Promise<HealthResponse> {
 export async function fetchAirfoilsList(
   limit = 3000,
 ): Promise<AirfoilSummary[]> {
+  if (demo) return sample<AirfoilSummary[]>("catalog");
   const resp = await fetch(`${API_BASE}/api/airfoils?limit=${limit}`, {
     cache: "no-store",
   });
@@ -55,6 +65,7 @@ export async function fetchAirfoilsList(
 }
 
 export async function fetchAirfoilDetail(name: string): Promise<AirfoilDetail> {
+  if (demo) return sample<AirfoilDetail>(name);
   const resp = await fetch(
     `${API_BASE}/api/airfoils/${encodeURIComponent(name.trim())}`,
     { cache: "no-store" },
@@ -66,6 +77,7 @@ export async function fetchAirfoilPolar(
   name: string,
   reynolds: number,
 ): Promise<PolarData> {
+  if (demo) return sample<PolarData>(name + "-" + reynolds);
   const resp = await fetch(
     `${API_BASE}/api/polar/${encodeURIComponent(name.trim())}?reynolds=${encodeURIComponent(
       String(reynolds),
@@ -81,6 +93,7 @@ export async function calculateWingSizingApi(params: {
   chord_cm: number;
   cruise_speed_ms: number;
 }): Promise<WingSizingData> {
+  if (demo) return sizeWing(params);
   const resp = await fetch(`${API_BASE}/api/wing-sizing`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -99,6 +112,7 @@ export async function uploadAirfoilDat(
   if (name?.trim()) form.append("name", name.trim());
   if (description?.trim()) form.append("description", description.trim());
 
+  if (demo) throw Error("This feature requires the local backend.");
   const resp = await fetch(`${API_BASE}/api/airfoils/upload`, {
     method: "POST",
     body: form,
@@ -110,6 +124,7 @@ export async function ingestKnowledgeDoc(file: File): Promise<IngestResponse> {
   const form = new FormData();
   form.append("file", file);
 
+  if (demo) throw Error("This feature requires the local backend.");
   const resp = await fetch(`${API_BASE}/api/ingest`, {
     method: "POST",
     body: form,
@@ -122,6 +137,7 @@ export async function sendChatMessage(
   history: { role: "user" | "assistant"; content: string }[],
   provider: LLMProviderPreference = "auto",
 ): Promise<ChatResponse> {
+  if (demo) throw Error("This feature requires the local backend.");
   const resp = await fetch(`${API_BASE}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -133,6 +149,7 @@ export async function sendChatMessage(
 export async function synthesize3DAircraft(
   params: Synthesize3DInput,
 ): Promise<Aircraft3DData> {
+  if (demo) return mission(params);
   const resp = await fetch(`${API_BASE}/api/design/synthesize-3d`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -144,6 +161,7 @@ export async function synthesize3DAircraft(
 export async function runTradeStudy(
   payload: TradeStudyRequest,
 ): Promise<TradeStudyResponse> {
+  if (demo) throw Error("This feature requires the local backend.");
   const resp = await fetch(`${API_BASE}/api/design/trade-study`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -157,6 +175,7 @@ async function downloadBinaryPost(
   payload: unknown,
   fallbackFilename: string,
 ): Promise<{ blob: Blob; filename: string }> {
+  if (demo) throw Error("This feature requires the local backend.");
   const resp = await fetch(`${API_BASE}${endpoint}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
