@@ -345,3 +345,8 @@ dialog::backdrop {
   max-width: 50%;
   background: #fffbf5;
 }
+@media(prefers-reduced-motion:no-preference){
+.sky{overflow:hidden}
+.sky::before{width:130%;height:64%;top:-22%;right:-15%;background:radial-gradient(ellipse at 45% 25%,#7bf7ff99,transparent 48%),radial-gradient(ellipse at 74% 15%,#ffc2cebb,transparent 54%);mix-blend-mode:screen;animation:sky-ribbon 13s ease-in-out infinite alternate}
+@keyframes sky-ribbon{from{transform:translateX(-14%) skewY(-8deg)}to{transform:translateX(16%) skewY(9deg)}}
+}
