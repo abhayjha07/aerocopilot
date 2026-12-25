@@ -157,8 +157,8 @@ export function Tunnel({
         height * 0.46,
         width * 0.72,
       );
-      bg.addColorStop(0, "#0b3047");
-      bg.addColorStop(1, "#040b16");
+      bg.addColorStop(0, "#353060");
+      bg.addColorStop(1, "#111124");
       c.fillStyle = bg;
       c.fillRect(0, 0, width, height);
       if (grid) {
@@ -175,7 +175,7 @@ export function Tunnel({
       }
       if (flow)
         paths.forEach((path, k) => {
-          line(path, "#50cdfa26", 0.8);
+          line(path, "#b9a4ff35", 0.8);
           for (let n = 0; n < 3; n++) {
             const pos = ((phase.current + k * 0.618 + n / 3) % 1) * 180;
             const point = (i: number) => {
@@ -195,7 +195,10 @@ export function Tunnel({
             }
             const g = c.createLinearGradient(X(x) - size * 0.06, 0, X(x), 0);
             g.addColorStop(0, "#14c5ff00");
-            g.addColorStop(1, k % 4 ? "#57dafa" : "#e4ffff");
+            g.addColorStop(
+              1,
+              ["#ffe6b0", "#afa1ff", "#89f3ef", "#ff99bb"][k % 4],
+            );
             c.strokeStyle = g;
             c.lineWidth = k % 4 ? 1.1 : 1.65;
             c.stroke();

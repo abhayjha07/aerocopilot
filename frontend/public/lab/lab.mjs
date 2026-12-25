@@ -43,8 +43,10 @@ function solve(revision) {
   m = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, +v]));
   $("results").hidden = $("details").hidden = $("save").disabled = true;
   $("status").textContent = "Running seeded simulations…";
+  $("pending").hidden = false;
   worker = new Worker("./worker.mjs", { type: "module" });
   worker.onerror = () => {
+    $("pending").hidden = true;
     $("status").textContent =
       "Simulation interrupted. Reload in a current browser.";
   };
@@ -53,6 +55,7 @@ function solve(revision) {
       document.querySelector("progress").value = data.p;
       return;
     }
+    $("pending").hidden = true;
     run = data;
     $("status").textContent =
       data.feasible.length +
@@ -77,6 +80,7 @@ form.onsubmit = (e) => {
   solve();
 };
 form.oninput = () => {
+  $("pending").hidden = true;
   $("status").textContent = "Inputs changed. Run again to update results.";
   worker?.terminate();
   $("results").hidden = $("details").hidden = $("save").disabled = true;
@@ -235,8 +239,32 @@ function update() {
     r.fail +
     '"></meter><h3>Endurance sensitivity</h3>' +
     r.sensitivity
-      .map(([k, d]) => k + " · " + (d > 0 ? "+" : "") + fmt(d) + " min")
-      .join("<br>") +
+      .map(([k, d]) => {
+        const names = {
+          energy: "Energy",
+          eff: "Efficiency",
+          mass: "Mass",
+          drag: "Drag",
+          lift: "Lift",
+          area: "Area",
+          altitude: "Altitude",
+        };
+        const percent =
+          (100 * Math.abs(d)) / (Math.abs(r.sensitivity[0][1]) || 1);
+        return (
+          '<div class="effect">' +
+          names[k] +
+          '<i><span style="width:' +
+          percent +
+          "%;background:" +
+          (d > 0 ? "#128573" : "#d95a52") +
+          '"></span></i><span>' +
+          (d > 0 ? "+" : "") +
+          fmt(d) +
+          " min</span></div>"
+        );
+      })
+      .join("") +
     "<p>Mean change between the upper and lower halves of each input range. Independent uniform variation, seed 711.</p><details><summary>Input ranges</summary><p>Mass ±8%, altitude ±250 m, energy ±12%, area ±2%, drag ±15%, efficiency ±8%, maximum lift coefficient ±10%.</p></details></article>" +
     "<article><small>WING / 1 G</small><h2>Span loading</h2>" +
     graph(

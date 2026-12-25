@@ -106,7 +106,7 @@ export function render(svg, g, yaw, pitch) {
     const d = x * Math.sin(yaw) + y * Math.cos(yaw);
     return [
       320 + (510 * (x * Math.cos(yaw) - y * Math.sin(yaw))) / g.span,
-      200 - (510 * (d * Math.sin(pitch) + z * Math.cos(pitch))) / g.span,
+      244 - (510 * (d * Math.sin(pitch) + z * Math.cos(pitch))) / g.span,
       d * Math.cos(pitch) - z * Math.sin(pitch),
     ];
   };
@@ -123,9 +123,9 @@ export function render(svg, g, yaw, pitch) {
         ) / 120,
       );
       const fill = [
-        "hsl(202 34% " + (52 + 24 * shade) + "%)",
-        "#ff7243",
-        "#244760",
+        "hsl(41 90% " + (86 + 11 * shade) + "%)",
+        "#ff593a",
+        "#363459",
       ][color];
       return (
         '<polygon fill="' +

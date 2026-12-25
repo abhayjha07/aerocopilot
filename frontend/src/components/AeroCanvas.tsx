@@ -315,6 +315,26 @@ export function AeroCanvas({
       >
         {activeTab === "geometry" && intro ? (
           <div className="opening">
+            <svg
+              aria-hidden="true"
+              className="flyby"
+              viewBox="0 0 260 105"
+              fill="none"
+            >
+              <path
+                d="M2 96 Q86 101 173 52"
+                stroke="#fff1d8"
+                strokeWidth="1.5"
+                strokeDasharray="5 6"
+              />
+              <g transform="translate(202 38) rotate(-24)">
+                <path
+                  d="M-37 1 -50-12 -43-12 -31-4 -9-5 -32-35 -22-35 13-5 34-5 Q55 0 34 5 L13 5 -22 35 -32 35 -9 5 -31 4 -43 12 -50 12Z"
+                  fill="#382749"
+                />
+                <path d="M-32-35h10l5 5h-11zm0 70h10l5-5h-11z" fill="#ff7649" />
+              </g>
+            </svg>
             <div>
               <small>SECTION ANALYSIS / NEURALFOIL</small>
               <h2>

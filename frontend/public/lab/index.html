@@ -7,7 +7,12 @@
   <title>Flight Lab · AeroCopilot</title
   ><link rel="stylesheet" href="lab.css" />
   <header>
-    <strong>◢ AeroCopilot</strong> / Flight Lab
+    <strong
+      ><svg width="33" height="33" viewBox="0 0 40 40" aria-hidden="true">
+        <path fill="#fa775f" d="M1 29 32 4l-7 31-6-10 7-13L12 29Z" />
+        <path fill="#ffca74" d="m13 35 6-9 3 5Z" /></svg
+      >AeroCopilot</strong
+    ><span class="lab-name">Flight Lab</span>
     <button id="save">Save revision</button
     ><select aria-label="Revisions" id="history">
       <option>Revisions</option>
@@ -25,8 +30,16 @@
         independent assumptions. Check physical feasibility separately.
       </p>
     </aside>
+    <article id="pending" hidden aria-hidden="true">
+      <svg viewBox="0 0 40 40">
+        <path fill="#ffedcc" d="M1 29 32 4l-7 31-6-10 7-13L12 29Z" />
+        <path fill="#ff9864" d="m13 35 6-9 3 5Z" />
+      </svg>
+      Exploring wing designs…
+    </article>
     <section id="results" hidden>
       <article class="stage">
+        <div class="sky" aria-hidden="true"></div>
         <small>02 / CONCEPT MODEL</small>
         <h2 id="title"></h2>
         <svg
@@ -37,7 +50,7 @@
           viewBox="0 0 640 420"
         ></svg>
         <footer>
-          <button id="view">Top view</button> Drag to orbit
+          <button id="view">Top view</button> <span>Drag to orbit</span>
           <button id="export">STL ↓</button>
         </footer>
       </article>

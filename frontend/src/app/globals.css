@@ -1323,3 +1323,340 @@ main.select-none .assistant-pane {
   .topbar .health { display: none; }
   .mobile-switch { left: 39%; width: 25%; }
 }
+
+/* Twilight workbench */
+:root {
+  --bg-canvas: #151323;
+  --bg-panel: #1e1b30;
+  --bg-elevated: #302b44;
+  --border-hairline: #39344e;
+  --border-strong: #675783;
+  --color-base: #1b182b;
+  --color-line: #453e5c;
+  --text-primary: #fff9f4;
+  --text-secondary: #d5cfe8;
+  --text-muted: #b6afce;
+  --accent-primary: #ffc29a;
+  --radius: 12px;
+  --color-scrollbar-thumb: #554a70;
+  --color-scrollbar-track: #1e1b30;
+}
+.topbar {
+  background: linear-gradient(105deg, #29213c, #1f1b30);
+}
+.topbar h1 svg {
+  color: #ff8665;
+}
+.flight-link {
+  color: #ffcd98;
+}
+@media (min-width: 950px) {
+  .flight-link {
+    margin-left: 10px;
+    padding: 7px 13px;
+    border-radius: 22px;
+    background: #ffab7317;
+    border: 1px solid #ffbf8a4d;
+  }
+  .flight-link:hover {
+    background: #ffab7330;
+  }
+}
+.views,
+.chat-head {
+  background: #201d32;
+}
+.aero-tab:nth-child(1) svg,
+.examples button:nth-of-type(1) svg:first-child {
+  color: #ffb48f;
+}
+.aero-tab:nth-child(2) svg,
+.examples button:nth-of-type(2) svg:first-child {
+  color: #c2a4ff;
+}
+.aero-tab:nth-child(3) svg,
+.examples button:nth-of-type(3) svg:first-child {
+  color: #85e6d3;
+}
+.aero-tab:nth-child(4) svg,
+.examples button:nth-of-type(4) svg:first-child {
+  color: #ffd27d;
+}
+.aero-tab[aria-selected="true"] {
+  color: #ffccab;
+}
+.aero-tab[aria-selected="true"]::after {
+  background: #ffae83;
+}
+.workspace {
+  background:
+    radial-gradient(ellipse at 30% 0, #41295280, transparent 70%),
+    var(--bg-canvas);
+}
+.opening {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 20px 22px;
+  background:
+    linear-gradient(
+      90deg,
+      #33264c 5%,
+      #392850 29%,
+      #392850dc 40%,
+      transparent 65%,
+      #36224b35 80%,
+      #241936aa
+    ),
+    url(/lab/horizon.svg) right center/70% 100% no-repeat,
+    #33264c;
+  border-radius: 19px;
+  box-shadow:
+    inset 0 0 0 1px #ffe2ef20,
+    0 9px 24px #0d061733;
+}
+.opening h2 {
+  font-size: clamp(24px, 3.6cqw, 45px);
+  font-weight: 710;
+  line-height: 1.15;
+}
+.opening em {
+  color: #ffbd99;
+}
+.opening p {
+  color: #ffece8;
+  max-width: 43ch;
+  line-height: 1.4;
+}
+.opening small {
+  color: #ffdaae;
+}
+.opening .action {
+  background: #fff2df;
+  color: #392845;
+  border: 0;
+  font-weight: 680;
+  box-shadow: 0 4px 14px #2b142d38;
+}
+.opening .skip {
+  color: white;
+  text-shadow: 0 1px 4px #21112d;
+  background: #291d3caa;
+  border-radius: 18px;
+  padding: 4px 11px;
+}
+.flyby {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  right: 28%;
+  top: 11%;
+  width: 26%;
+  height: 74%;
+}
+.instrument,
+.commands,
+.empty {
+  background: #201e34;
+  border: 1px solid #4c4266;
+  border-radius: 16px;
+}
+.rail,
+.caption,
+.instrument {
+  color: #c7bcdb;
+}
+.rail button[aria-pressed="true"],
+.rail button:hover,
+.rail select {
+  background: #423863;
+  color: #f4dfff;
+  border-color: #605480;
+}
+.primary {
+  background: linear-gradient(115deg, #ffb17f, #ffa2a9);
+  color: #321d39;
+}
+.primary:enabled:hover {
+  background: #ffcd9d;
+}
+.action:hover,
+.chat-head select:hover,
+.health:hover {
+  background: #47385e;
+  border-color: #75628c;
+}
+.tools label,
+.composer > div {
+  border-color: #51435e;
+}
+.welcome figure {
+  background:
+    radial-gradient(#e6c0ff55 0.7px, transparent 1px) center/15px 15px,
+    radial-gradient(ellipse, #9b56d547, transparent 72%);
+}
+.welcome .mesh {
+  color: #e5b9ff;
+}
+.mesh polygon {
+  fill: #df89f8;
+}
+.mesh polygon:nth-child(-n + 8) {
+  stroke: #ffb696;
+}
+.mesh polygon:nth-child(n + 15) {
+  stroke: #89eaff;
+}
+.chat-head > svg {
+  color: #ebaeff;
+}
+.examples button {
+  border-radius: 12px;
+  border-color: #473c59;
+  background: #2a253d;
+}
+.examples button:hover {
+  background: #393051;
+  border-color: #a481cc;
+}
+.examples button:nth-of-type(1) {
+  background-image: linear-gradient(100deg, #ff9d6915, transparent);
+}
+.examples button:nth-of-type(2) {
+  background-image: linear-gradient(100deg, #c490ff1f, transparent);
+}
+.examples button:nth-of-type(3) {
+  background-image: linear-gradient(100deg, #69ffe715, transparent);
+}
+.examples button:nth-of-type(4) {
+  background-image: linear-gradient(100deg, #ffca6915, transparent);
+}
+.composer > div:focus-within,
+.tools label:focus-within {
+  border-color: #d8a5ff;
+  box-shadow: 0 0 0 3px #c090ff1c;
+}
+@container (max-width:760px) {
+  .opening {
+    padding: 14px;
+    background-size:
+      auto,
+      85% 100%,
+      auto;
+  }
+  .opening p {
+    max-width: 32ch;
+  }
+  .flyby {
+    right: 30%;
+    width: 24%;
+    top: 10%;
+  }
+}
+@container (max-width:560px) {
+  .opening {
+    background:
+      linear-gradient(90deg, #342748 4%, #342748df 45%, transparent),
+      url(/lab/horizon.svg) 74% center/auto 100%;
+    align-items: start;
+    flex-direction: column;
+  }
+  .opening p {
+    max-width: 25ch;
+    font-size: 12px;
+  }
+  .opening > div + div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .opening .skip {
+    margin: 0;
+  }
+  .flyby {
+    right: 0;
+    width: 35%;
+    top: 28%;
+    height: 44%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flyby {
+    animation: flyby 8s ease-in-out infinite alternate;
+  }
+  .flyby > path {
+    animation: trail 2s linear infinite;
+  }
+  .examples button {
+    animation: suggest 0.45s backwards;
+    transition:
+      transform 0.2s,
+      border-color 0.2s;
+  }
+  .examples button:nth-of-type(2) {
+    animation-delay: 80ms;
+  }
+  .examples button:nth-of-type(3) {
+    animation-delay: 160ms;
+  }
+  .examples button:nth-of-type(4) {
+    animation-delay: 240ms;
+  }
+  .examples button:hover {
+    transform: translateX(3px);
+  }
+  .action,
+  .primary,
+  .flight-link,
+  .aero-tab svg {
+    transition:
+      transform 0.18s,
+      background-color 0.2s;
+  }
+  .action:hover:enabled,
+  .primary:hover:enabled,
+  .flight-link:hover {
+    transform: translateY(-1px);
+  }
+  .aero-tab:hover svg {
+    transform: translateY(-2px) rotate(-6deg);
+  }
+  @keyframes suggest {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes flyby {
+    from {
+      transform: translate(-4%, 5%) rotate(-2deg);
+    }
+    to {
+      transform: translate(3%, -5%) rotate(2deg);
+    }
+  }
+  @keyframes trail {
+    to {
+      stroke-dashoffset: -44;
+    }
+  }
+}
+@media (max-width: 1023px) {
+  .mobile-switch button[aria-pressed="true"] {
+    background: #463654;
+    color: #ffcea6;
+  }
+  .topbar .health span {
+    display: none;
+  }
+}
+@container (max-width:480px) {
+  .opening h2 {
+    font-size: clamp(19px, 6.5cqw, 25px);
+  }
+  .opening {
+    background-image:
+      linear-gradient(90deg, #342748 4%, #342748ee 46%, #34274833 89%),
+      url(/lab/horizon.svg);
+  }
+}

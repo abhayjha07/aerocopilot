@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="air" x2="0" y2="1"><stop stop-color="#8575dc"/><stop offset=".4" stop-color="#e9a4c5"/><stop offset=".72" stop-color="#ffbd94"/><stop offset=".86" stop-color="#ffe4ac"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fffce1"/><stop offset="1" stop-color="#ffda93"/></linearGradient>
+ <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#ffd5b2"/><stop offset="1" stop-color="#b47eae"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#ffdb89" stop-opacity=".85"/><stop offset="1" stop-color="#ffba86" stop-opacity="0"/></radialGradient>
+ <path id="star" d="M0-6Q0 0 5 0Q0 0 0 6Q0 0-5 0Q0 0 0-6" fill="#fff7dd"/>
+</defs>
+<path fill="url(#air)" d="M0 0H900V620H0z"/>
+<circle fill="url(#halo)" cx="675" cy="356" r="286"/><circle fill="url(#sun)" cx="675" cy="356" r="89"/>
+<g fill="#fff1d8" opacity=".5">
+<path d="M0 240q35-41 76-18 28-47 73-23 17 6 23 24 49-1 64 26l99 4H0Z"/>
+<path d="M900 147q-41-30-72 5-29-6-52 17l-128 6h252Z"/>
+<path d="M900 344q-78-31-115 4l-112 5 227 6Z"/>
+<path d="M0 386q44-31 94 0 38-6 51 8l159 6H0Z"/>
+</g>
+<g><use href="#star" x="555" y="104"/><use href="#star" x="89" y="137"/><use href="#star" x="410" y="70"/><use href="#star" x="804" y="63"/><use href="#star" x="350" y="179"/></g>
+<path fill="#e3929e" d="M0 481 175 414 226 437 314 385 355 397 425 362 528 427 548 419 621 455 735 401 774 419 900 365V620H0Z"/>
+<path fill="#ffceb6" d="M314 385 355 397 425 362 491 404 422 378 400 394 402 382 357 412Z"/>
+<path fill="#b579a3" d="M0 388 98 429 154 411 239 446 282 439 419 484 550 454 605 475 723 448 900 394V620H0Z"/>
+<path fill="url(#lake)" d="M0 483H900V620H0Z"/>
+<path fill="#ffdeb4" d="m551 486 161 2-187 5 92 4-60 4 108 4-149 3 58 6-76 2 145 6-188 3 79 7-98 9 107 4-119 1 113 10-210 5 156 5Z"/>
+<path fill="#785993" d="m0 405 86 30 69 2 48 23 140 36 84 11H0ZM900 440 806 459 752 485 624 519H900Z"/>
+<path fill="#493f75" d="m0 457 87 10 107 39 89 10 92 30 53 8-124 10L0 580ZM900 455 798 492 768 513 641 531 563 564 900 585Z"/>
+<path fill="#30294f" d="m0 485 80 29 104 10 151 57 116 19 112-13 120-44 118-6 99-39V620H0Z"/>
+</svg>
