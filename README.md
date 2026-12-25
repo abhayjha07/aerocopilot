@@ -6,6 +6,7 @@
 <p align="center"><img src="docs/images/stack.svg" width="535" alt="Next.js · FastAPI · NeuralFoil · AeroSandbox · PostgreSQL"></p>
 
 <p align="center">
+  <a href="#flight-lab">Flight Lab</a> ·
   <a href="#demonstrations">Demos</a> ·
   <a href="#gallery">Gallery</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -47,9 +48,21 @@ AeroCopilot connects section data, finite-wing analysis and mission constraints 
 
 Run `python3 -m http.server 8150 --bind 127.0.0.1 -d frontend/public` and open [Flight Lab](http://localhost:8150/lab/). The guest lab runs in the browser without a database or API keys. You can also open it from the workbench header.
 
+### How much endurance would you trade for a larger stall margin?
+
+The default 2.5 kg example has a 1.8 m span cap and a 10 m/s stall cap. The nominal winner misses a speed constraint in 152 of 512 simulated conditions. Changing the ranking costs 4.8 minutes of nominal endurance and reduces those misses to zero in this sample.
+
+| Selection | Nominal endurance | Fifth percentile | Speed constraint misses |
+| --- | ---: | ---: | ---: |
+| Longest nominal endurance | 128.4 min | 109.7 min | 152 / 512 |
+| Robust ranking | 123.6 min | 105.7 min | 0 / 512 |
+
+Why does the robust choice have a lower fifth percentile? The search first excludes wings with more than 5% misses, then maximizes fifth-percentile endurance among the remaining candidates. Both percentiles include failed trials. The sampling assumptions affect the outcome. Zero observed misses does not establish flight safety.
+
 1. Run the default mission and pin the longest-endurance wing.
 2. Switch to robust ranking and compare the outlines. Drag the aircraft to orbit. Use the slider to trade span for endurance.
-3. Save a named revision locally or export the run as JSON, the feasible set as CSV or the concept mesh as STL in millimetres.
+3. Inspect the span overlay or mesh. Use arrow keys on a chart to read individual samples. In the workbench, **Review with Copilot** prepares an editable prompt.
+4. Save a revision in the browser or export JSON, CSV or a concept STL in millimetres. **Library** restores exported JSON by rerunning the mission with the current solver. Pin a wing before loading another to compare across runs.
 
 The grid combines 17 spans, nine aspect ratios, four tapers and eight speeds. A 12-mode symmetric lifting-line solver estimates induced drag. Screening assumes maximum lift coefficient 1.35, cruise speed at least 1.3 times stall speed, a simplified efficiency curve and 20% battery reserve. The robust frontier maximizes fifth-percentile endurance at each span budget with at most 5% speed-constraint failures in 512 seeded trials. These are conceptual estimates. The model does not check battery fit, structural safety or flight readiness.
 
@@ -334,6 +347,16 @@ Use the [backend example](backend/.env.example) and [frontend example](frontend/
 | `NEXT_PUBLIC_API_URL` | Frontend API base URL. Defaults to `http://localhost:8000`. |
 
 ## Verification
+
+With Chrome installed and the workbench running on port 3000, run these checks from the repository root.
+
+```sh
+node --test frontend/public/lab/engine.test.mjs
+LAB_URL=http://localhost:3000/lab/index.html node frontend/tests/lab.mjs
+node frontend/tests/bridge.mjs
+```
+
+The bridge check stops at the draft and never sends a prompt.
 
 These local results cover the [interactive redesign](https://github.com/abhayjha07/aerocopilot/commit/8fef138). The JavaScript comparison uses the [previous interface](https://github.com/abhayjha07/aerocopilot/commit/3dcc0a8) as its baseline.
 
