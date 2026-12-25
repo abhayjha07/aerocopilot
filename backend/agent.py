@@ -28,6 +28,7 @@ from aero_solver import (
     run_polar_analysis,
     select_mission_airfoils,
 )
+from models import Synthesize3DRequest
 from aircraft_3d_solver import run_trade_study, synthesize_and_solve_3d
 from rag_engine import hybrid_search_airfoils, hybrid_search_docs
 
@@ -377,6 +378,7 @@ STRICT ENGINEERING RULES:
 4. For mission-based airfoil recommendations ("best airfoil for my 1.8m cargo plane / glider / flying wing / trainer / aerobatic model"), invoke `recommend_airfoil` and optionally `calculate_wing_sizing`.
 5. When the user requests wing sizing (`calculate_wing_sizing`) and supplies MTOW and wingspan without specifying chord or cruise speed, infer sensible aerodynamic defaults consistent with the stated Reynolds number/mission (e.g., cargo/payload AR ~ 7-8 -> chord ~ 25-28 cm, and cruise speed matching Re ~ 250,000), execute `calculate_wing_sizing`, and state the assumed chord/cruise speed explicitly.
 6. For complete 3D aircraft synthesis, VLM aerodynamics (3D CL, induced drag CD_i, spanwise lift distribution, tip-stall risk, static stability dCm/dalpha), or XFLR5-ready plane geometry, invoke `design_and_analyze_3d_aircraft`. If cruise or stall speed is omitted in the prompt, choose reasonable mission speeds (e.g., cargo_lifter: cruise=14 m/s, stall=8.5 m/s; endurance_glider: cruise=11 m/s, stall=6.5 m/s) and state the assumption explicitly.
+For endurance optimization by wing taper, invoke optimize_taper. Report all trials, guardrail failures and assumptions. Never describe a sweep as proof of flight safety.
 7. When the user asks to compare two airfoils or two design configurations side-by-side on a 3D aircraft mission (a mission trade study, e.g., "Compare S1223 vs E423 on my 3kg cargo lifter" or comparing wingspans/taper/batteries), ALWAYS invoke `compare_3d_designs` so the interactive Trade Study Comparison Matrix and overlaid spanwise lift plot are populated.
 8. For aerodynamic principles (viscous vs inviscid flow, Reynolds regimes, static margin, tail volume, reflex stability, trade-offs), invoke `search_aero_knowledge`.
 9. Present your final engineering advice concisely in clear structured markdown, quoting only verified values returned by the tools, noting the Reynolds number and any design trade-offs. Format equations in clean readable Unicode or backticks (avoid LaTeX \\(...\\) delimiters)."""
@@ -597,7 +599,55 @@ def search_aero_knowledge(query: str) -> list[dict[str, Any]]:
 # Gemini Function Calling Declarations & Orchestrator
 # ---------------------------------------------------------------------------
 
+def optimize_taper(args, visual_payload):
+    """Hold the mission fixed and rank three VLM solutions by cruise endurance."""
+    brief = Synthesize3DRequest.model_validate(args)
+    if brief.cruise_speed_ms < 1.3 * brief.stall_speed_ms:
+        return {"error": "Sweep requires cruise speed at least 1.3 times target stall speed."}
+    trials = []
+    winner = None
+    for ratio in (0.4, 0.7, 1.0):
+        mission = brief.model_dump()
+        mission["taper_ratio"] = ratio
+        result = synthesize_and_solve_3d(**mission)
+        checks = result.get("guardrails", [])
+        failures = [c["id"] for c in checks if c["severity"] == "fail"]
+        minutes = result["flight_envelope"]["endurance_min"]
+        trials.append({
+            "taper_ratio": ratio, "minutes": minutes,
+            "airfoil": result["airfoil_selected"],
+            "span_cm": result["sizing"]["wingspan_cm"],
+            "failed": failures,
+            "warnings": [c["id"] for c in checks if c["severity"] == "warn"],
+        })
+        if (checks and not failures and 0 < minutes < float("inf")
+                and result["sizing"]["wingspan_cm"] <= brief.max_wingspan_cm
+                and (winner is None or minutes > winner["minutes"])):
+            winner = trials[-1]
+            visual_payload["aircraft_3d"] = result
+    return {"mission": brief.model_dump(exclude={"taper_ratio"}),
+            "trials": trials, "best_passing_trial": winner}
+
+
 TOOL_DECLARATIONS = [
+    types.FunctionDeclaration(
+        name="optimize_taper",
+        description="Optimize cruise endurance across three wing tapers using VLM and guardrails.",
+        parameters_json_schema={
+            "type": "object",
+            "properties": {
+                "mission_type": {"type": "string"},
+                **{k: {"type": "number"} for k in (
+                    "mtow_kg", "max_wingspan_cm", "cruise_speed_ms", "stall_speed_ms",
+                    "altitude_m", "prop_efficiency", "dihedral_deg", "cg_pct_mac")},
+                "battery_cells": {"type": "integer"},
+                "battery_mah": {"type": "integer"},
+                "airfoil_override": {"type": "string"},
+            },
+            "required": ["mission_type", "mtow_kg", "max_wingspan_cm",
+                         "cruise_speed_ms", "stall_speed_ms"],
+        },
+    ),
     types.FunctionDeclaration(
         name="search_airfoils",
         description=(
@@ -873,6 +923,9 @@ def _execute_tool_and_update_visual(
     seen_polars = {
         (p["airfoil_name"], p["reynolds"]): p for p in visual_payload["polars"]
     }
+
+    if tool_name == "optimize_taper":
+        return optimize_taper(args, visual_payload)
 
     if tool_name == "search_airfoils":
         matches = search_airfoils(
