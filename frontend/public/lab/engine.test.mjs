@@ -19,3 +19,12 @@ test('Pareto designs are feasible and undominated',()=>{
  }
  assert.equal(search({...defaults,mass:20}).front.length,0)
 })
+import {beam,risk} from './engine.mjs'
+test('repeatable risk and bounded cantilever reaction',()=>{
+ const g=search(defaults).front.at(-1)
+ const r=risk(defaults,g)
+ assert.deepEqual(r,risk(defaults,g))
+ assert.ok(r.low<g.minutes && r.high>g.minutes)
+ const b=beam(defaults,g)
+ assert.ok(b.moment>0 && b.moment<defaults.mass*9.81*g.span/4 && b.deflection>0)
+})

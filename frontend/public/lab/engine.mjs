@@ -67,3 +67,44 @@ export function search(m,progress=()=>{}){
   if(!front.length || g.minutes>front.at(-1).minutes) front.push(g)
  return {feasible,front,rejected}
 }
+
+// Common random numbers so comparisons use identical operating conditions.
+export const factors={mass:.08,altitude:250,energy:.12,area:.02,drag:.15,eff:.08,lift:.1}
+export function risk(m,g,n=512){
+ let seed=711
+ const random=()=>2*((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)-1
+ const sample=[]
+ let failures=0
+ const effects={}
+ for(let i=0;i<n;i++){
+  const x=Object.fromEntries(Object.keys(factors).map(k=>[k,random()*factors[k]]))
+  const p=performance({...m,mass:m.mass*(1+x.mass),energy:m.energy*(1+x.energy),
+   altitude:m.altitude+x.altitude},{...g,area:g.area*(1+x.area)},1+x.drag,1+x.eff,1+x.lift)
+  if(p.margin<0) failures++
+  sample.push(p.minutes)
+  for(const k in x){
+   const a=effects[k]??=[0,0,0,0]
+   const j=x[k]>0?0:2
+   a[j]+=p.minutes
+   a[j+1]++
+  }
+ }
+ sample.sort((a,b)=>a-b)
+ const sensitivity=Object.entries(effects).map(([key,[a,b,c,d]])=>[key,a/b-c/d])
+  .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))
+ return {sample,sensitivity,fail:failures/n,low:sample[Math.floor(.05*n)],high:sample[Math.floor(.95*n)]}
+}
+
+// Cantilever, symmetric 1g lift, constant 12/10 mm tube and E=70 GPa.
+export function beam(m,g){
+ const dx=g.span/80
+ const sum=g.load.reduce((s,v)=>s+v,0)-g.load[0]/2
+ const inertia=Math.PI*(.012**4-.010**4)/64
+ let shear=0,moment=0,deflection=0
+ for(let i=40;i>=0;i--){
+  moment+=shear*dx
+  deflection+=moment*i*dx**2/(70e9*inertia)
+  shear+=m.mass*9.80665/2*g.load[i]/sum*(i?1:.5)
+ }
+ return {moment,stress:moment*.006/inertia/1e6,deflection:deflection*1000}
+}
