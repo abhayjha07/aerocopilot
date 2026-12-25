@@ -1,0 +1,347 @@
+body {
+  background: #f7f3ef;
+  color: #2c243c;
+  font-family: system-ui, sans-serif;
+}
+header,
+nav {
+  background: #251e38;
+  color: #fff6eb;
+  border: 0;
+  padding: 13px max(3%, calc((100% - 1450px) / 2));
+  display: flex;
+  align-items: center;
+}
+.lab-name,
+header a {
+  color: #ffcea7;
+  border-color: #614f74;
+}
+header a,
+nav a {
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+header select,
+header button {
+  background: #39304e;
+  color: white;
+  border-color: #554968;
+}
+header #save,
+#ask {
+  background: #ffbe94;
+  color: #38203c;
+}
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  gap: 24px;
+  background: #302842;
+  overflow: auto;
+  padding-block: 0;
+}
+nav a {
+  color: #e1d7ed;
+  white-space: nowrap;
+  padding: 12px 0;
+  border-bottom: 3px solid transparent;
+}
+nav a:hover,
+nav a:focus,
+nav a.active {
+  color: #ffca9f;
+  border-color: currentColor;
+}
+[id] {
+  scroll-margin-top: 60px;
+}
+#stale {
+  top: 48px;
+}
+#ask {
+  float: right;
+  margin: 4px 6px 3px;
+  padding: 7px 10px;
+  border: 0;
+}
+#verdict {
+  min-height: 48px;
+  line-height: 1.7;
+}
+#stats {
+  clear: both;
+}
+#stats > div {
+  font-size: 12px;
+}
+.stage {
+  border-radius: 18px;
+}
+#plane {
+  max-height: 43vh;
+}
+#stats b {
+  font-size: clamp(16px, 1.45vw, 23px);
+}
+#details article:first-child {
+  background: #fffdf9;
+}
+#details h2 {
+  font-size: 23px;
+}
+#details h3 {
+  margin-top: 18px;
+}
+aside,
+article {
+  border-radius: 17px;
+  box-shadow: 0 2px 6px #49335806;
+}
+main {
+  gap: 16px;
+  margin-top: 20px;
+}
+#briefing {
+  position: sticky;
+  top: 64px;
+}
+@media (max-height: 820px), (max-width: 740px) {
+  #briefing {
+    position: static;
+  }
+}
+@media (max-width: 740px) {
+  header {
+    gap: 8px;
+  }
+  header button,
+  header select {
+    padding: 8px;
+    font-size: 13px;
+  }
+  header strong {
+    font-size: 18px;
+  }
+  .lab-name {
+    font-size: 12px;
+    padding-left: 6px;
+  }
+  #back {
+    margin-left: auto;
+    font-size: 12px;
+  }
+  nav {
+    gap: 17px;
+  }
+  nav a {
+    font-size: 13px;
+  }
+  #ask {
+    float: none;
+    margin: 0 0 8px;
+  }
+  #stats {
+    gap: 7px;
+  }
+  #stats > div {
+    padding: 10px;
+  }
+}
+dialog {
+  width: min(540px, 94vw);
+  border: 0;
+  border-radius: 20px;
+  background: #fffbf5;
+  color: #302643;
+  padding: 24px;
+  box-shadow: 0 30px 80px #140a2544;
+}
+dialog::backdrop {
+  background: #171329a8;
+  backdrop-filter: blur(5px);
+}
+#closeLibrary {
+  float: right;
+}
+#library input {
+  width: 100%;
+}
+#library label {
+  display: block;
+}
+#saved section {
+  padding-block: 15px;
+  border-top: 1px solid #dcd2cb;
+}
+#saved button {
+  margin: 3px;
+}
+#libraryError {
+  color: #a13628;
+}
+#history {
+  max-width: 180px;
+}
+@media (max-width: 740px) {
+  #history {
+    max-width: 115px;
+  }
+  #manage {
+    margin-left: auto;
+  }
+  header {
+    gap: 6px;
+  }
+}
+.chart {
+  position: relative;
+  min-width: 0;
+}
+.chart .enlarge {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font: 20px system-ui;
+  padding: 1px 7px;
+  margin: 0;
+  line-height: 1.3;
+}
+.expanded {
+  width: min(1050px, 96vw);
+}
+.chart output {
+  display: block;
+  min-height: 28px;
+  font:
+    12px/1.55 ui-monospace,
+    monospace;
+  border-left: 3px solid transparent;
+  padding-left: 7px;
+}
+.chart svg {
+  cursor: crosshair;
+}
+.chart polyline {
+  stroke-linejoin: round;
+}
+#details .chart svg {
+  margin-top: 9px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chart polyline {
+    animation: trace 0.6s ease-out;
+    stroke-dasharray: 2400;
+  }
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 2400;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  dialog[open] {
+    animation: arrive 0.22s ease-out;
+  }
+}
+#plane {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.camera {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: -16px;
+}
+.camera button {
+  background: #2e254ccc;
+  color: white;
+  border: 1px solid #ffffff60;
+  padding: 7px 12px;
+}
+.camera button[aria-pressed="true"],
+.camera button:hover {
+  background: #ffdbb2;
+  color: #302348;
+}
+@media (max-width: 740px) {
+  .camera {
+    margin: 0 auto 5px;
+  }
+  #plane {
+    max-height: none;
+  }
+}
+#summary {
+  display: none;
+}
+#requirements summary {
+  font-size: 13px;
+}
+#requirements {
+  background: transparent;
+}
+#plane:focus-visible {
+  outline-offset: -3px;
+}
+.stage:has(#dimension[aria-pressed="true"]) #plane {
+  animation: none;
+}
+@media (max-width: 740px) {
+  #summary:not([hidden]) {
+    display: block;
+    position: sticky;
+    top: 44px;
+    z-index: 4;
+    background: #f9e0c6;
+    color: #572e32;
+    font-size: 13px;
+    text-align: center;
+    padding: 8px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  [id] {
+    scroll-margin-top: 90px;
+  }
+  #briefing h1 {
+    font-size: 20px;
+  }
+  #briefing > p:last-child {
+    font-size: 12px;
+  }
+  .camera button {
+    font-size: 13px;
+    padding: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .lab-name {
+    display: none;
+  }
+}
+@media (min-width: 741px) and (max-width: 900px) {
+  #history {
+    max-width: 110px;
+  }
+}
+.plot-scroll {
+  overflow: auto;
+  max-height: 67vh;
+  margin-top: 12px;
+}
+.expanded > button { margin-right: 10px; }
+.plot-scroll .magnified { width: 200%; }
+.plot-scroll output {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  width: max-content;
+  max-width: 50%;
+  background: #fffbf5;
+}
